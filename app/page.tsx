@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ArrowUpRight, Bell, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
-  Command, FolderOpen, Grid2X2, Heart, Layers3, Plus, Search, Settings2,
-  Shirt, Sparkles, UserRound, WandSparkles, Undo2, Redo2, Ruler, Eye,
-  Scissors, Palette, Camera, Globe2, MoreHorizontal, SlidersHorizontal,
-  Bookmark, X, Check, LayoutGrid, Move3D, PanelRightClose
+  ArrowUpRight, Bell, ChevronDown, ChevronRight, CircleHelp,
+  FolderOpen, Grid2X2, Layers3, Plus, Search, Settings2,
+  Shirt, Sparkles, WandSparkles, Undo2, Redo2, Ruler, Eye,
+  Scissors, Camera, Globe2, MoreHorizontal, SlidersHorizontal,
+  Bookmark, Check, Move3D, PanelRightClose
 } from "lucide-react";
 
 type Garment = "Jacket" | "T-shirt" | "Hoodie" | "Pants" | "Skirt" | "Dress";
@@ -21,7 +21,6 @@ export default function Home() {
   const [saved, setSaved] = useState(false);
   const [fitMode, setFitMode] = useState(false);
   const [measurements, setMeasurements] = useState({ height: "172", chest: "94", waist: "76", hips: "98", shoulder: "42", arm: "61" });
-  const [history, setHistory] = useState<string[]>([]);
   const [savedProjects, setSavedProjects] = useState<{name:string; garment:Garment; color:string; silhouette:string; length:string; fabric:string; measurements:typeof measurements; details:string[]}[]>([]);
   const [units, setUnits] = useState<"cm"|"in">("cm");
   const [selectedDetails, setSelectedDetails] = useState<string[]>([]);
@@ -33,10 +32,9 @@ export default function Home() {
   const [silhouette, setSilhouette] = useState("Relaxed");
   const [length, setLength] = useState("Regular");
   const [fabric, setFabric] = useState("Wool blend");
-  const [activeTab, setActiveTab] = useState("Overview");
   const [toast, setToast] = useState("");
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2400); };
-  const save = () => { const project = {name:projectName.trim() || "Untitled piece", garment, color, silhouette, length, fabric, measurements, details:selectedDetails}; setSavedProjects((list) => { const existing = list.findIndex(p=>p.name===project.name); if(existing<0) return [project,...list]; const copy=[...list]; copy[existing]=project; return copy; }); setSaved(true); setHistory((h) => [...h, garment + " · " + color + " · " + silhouette]); notify("Project saved on this device"); };
+  const save = () => { const project = {name:projectName.trim() || "Untitled piece", garment, color, silhouette, length, fabric, measurements, details:selectedDetails}; setSavedProjects((list) => { const existing = list.findIndex(p=>p.name===project.name); if(existing<0) return [project,...list]; const copy=[...list]; copy[existing]=project; return copy; }); setSaved(true); notify("Project saved on this device"); };
   const openProject = (project: typeof savedProjects[number]) => { setProjectName(project.name); setGarment(project.garment); setColor(project.color); setSilhouette(project.silhouette); setLength(project.length); setFabric(project.fabric); setMeasurements(project.measurements); setSelectedDetails(project.details ?? []); setActive("Studio"); setSaved(true); notify("Project opened"); };
   const updateMeasurement = (key: keyof typeof measurements, value: string) => setMeasurements((m) => ({ ...m, [key]: value }));
   const nav = [
