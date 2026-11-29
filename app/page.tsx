@@ -8,6 +8,7 @@ import {
   Scissors, Camera, Globe2, MoreHorizontal, SlidersHorizontal,
   Bookmark, Check, Move3D, PanelRightClose
 } from "lucide-react";
+import Garment3D from "./components/Garment3D";
 
 type Garment = "Jacket" | "T-shirt" | "Hoodie" | "Pants" | "Skirt" | "Dress";
 const garments: Garment[] = ["Jacket", "T-shirt", "Hoodie", "Pants", "Skirt", "Dress"];
@@ -72,9 +73,7 @@ export default function Home() {
                 <div className="garment-stage" onPointerDown={e=>{dragRef.current={x:e.clientX,angle:rotation};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(dragRef.current){setRotation(((dragRef.current.angle+(e.clientX-dragRef.current.x)*0.8)%360+360)%360)}}} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}>
                   <div className="stage-halo"/>
                   <div className="garment-art" style={{"--garment-color":color, transform:`perspective(900px) rotateY(${rotation}deg)`} as React.CSSProperties}>
-                    {garment==="Jacket" && <svg viewBox="0 0 400 470" className="jacket-svg" role="img" aria-label="Jacket preview"><path d="M150 66 L109 88 L61 169 L101 195 L122 151 L110 353 Q200 380 290 353 L278 151 L299 195 L339 169 L291 88 L250 66 L223 103 L177 103 Z" fill={color} stroke="#6e6a62" strokeOpacity=".25" strokeWidth="1.5"/><path d="M150 66 L178 104 L200 81 L223 104 L250 66 L224 41 L176 41 Z" fill={color} stroke="#6e6a62" strokeOpacity=".25"/><path d="M200 82 L200 363" stroke="#635f57" strokeOpacity=".5" strokeWidth="2"/><path d="M129 229 L178 241 L169 284 L122 270 Z M271 229 L222 241 L231 284 L278 270 Z" fill="none" stroke="#6e6a62" strokeOpacity=".4"/><path d="M143 87 L120 152 L107 180 M257 87 L280 152 L293 180" fill="none" stroke="#fff" strokeOpacity=".27" strokeWidth="2"/><g fill="#6e6a62" opacity=".75"><circle cx="207" cy="153" r="3"/><circle cx="207" cy="181" r="3"/><circle cx="207" cy="209" r="3"/><circle cx="207" cy="237" r="3"/><circle cx="207" cy="265" r="3"/><circle cx="207" cy="293" r="3"/></g></svg>}
-                    {garment==="T-shirt" && <svg viewBox="0 0 400 470" className="jacket-svg" role="img" aria-label="T-shirt preview"><path d="M145 60 L95 80 L52 151 L99 183 L127 147 L115 365 Q200 382 285 365 L273 147 L301 183 L348 151 L305 80 L255 60 L230 91 Q200 117 170 91 Z" fill={color} stroke="#6e6a62" strokeOpacity=".35"/><path d="M170 91 Q200 122 230 91 Q226 130 200 133 Q174 130 170 91Z" fill="#fff" opacity=".16"/><path d="M130 147 L116 363 M270 147 L284 363" stroke="#fff" opacity=".24" strokeWidth="2"/></svg>}
-                    {garment!=="Jacket"&&garment!=="T-shirt"&&<svg viewBox="0 0 400 470" className="jacket-svg" role="img" aria-label={garment+" preview"}><path d="M153 64 L110 84 L66 165 L105 188 L128 149 L118 355 Q200 375 282 355 L272 149 L295 188 L334 165 L290 84 L247 64 L225 98 Q200 120 175 98 Z" fill={color} stroke="#6e6a62" strokeOpacity=".3"/><path d="M175 98 Q200 120 225 98" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="3"/><path d="M124 355 Q200 370 276 355" stroke="#6e6a62" opacity=".35" fill="none" strokeWidth="2"/></svg>}
+                    <Garment3D garment={garment} color={color} silhouette={silhouette} length={length} fabric={fabric} details={selectedDetails} rotation={rotation}/>
                   </div>
                   <div className="canvas-side-label"><span>{rotation>90&&rotation<270?(locale==="ru"?"ВИД СЗАДИ":"BACK VIEW"):(locale==="ru"?"ВИД СПЕРЕДИ":"FRONT VIEW")}</span><span>{Math.round(rotation)}°</span></div><div className="canvas-caption">Concept preview · {garment}{selectedDetails.length>0&&<span className="detail-preview-tags"> · {selectedDetails.join(", ")}</span>}</div>
                 </div>
