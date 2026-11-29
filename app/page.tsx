@@ -70,9 +70,9 @@ export default function Home() {
               <div className="canvas-toolbar"><div className="canvas-breadcrumb"><span>{locale==="ru"?"Студия дизайна":"Design studio"}</span><span className="slash">/</span><input value={projectName} onChange={e=>setProjectName(e.target.value)} aria-label="Project name"/></div><div className="canvas-tools"><button title="Undo" onClick={()=>notify("Undo is coming in the next editor pass")}><Undo2 size={16}/></button><button title="Redo" onClick={()=>notify("Redo is coming in the next editor pass")}><Redo2 size={16}/></button><i/><button title={locale==="ru"?"Вид сзади / спереди":"Flip front / back"} onClick={()=>setRotation(v=>v===180?0:180)}><Eye size={16}/></button><button title={locale==="ru"?"Дополнительно":"More"} onClick={()=>notify(locale==="ru"?"Дополнительные действия появятся здесь":"Additional actions will appear here")}><MoreHorizontal size={16}/></button></div></div>
               <div className="design-canvas">
                 <div className="canvas-meta"><span className="draft-tag"><span/> DRAFT</span><span>01 / DESIGN</span></div>
-                <div className="garment-stage" onPointerDown={e=>{dragRef.current={x:e.clientX,angle:rotation};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(dragRef.current){setRotation(((dragRef.current.angle+(e.clientX-dragRef.current.x)*0.8)%360+360)%360)}}} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}>
+                <div className="garment-stage">
                   <div className="stage-halo"/>
-                  <div className="garment-art" style={{"--garment-color":color, transform:`perspective(900px) rotateY(${rotation}deg)`} as React.CSSProperties}>
+                  <div className="garment-art">
                     <Garment3D garment={garment} color={color} silhouette={silhouette} length={length} fabric={fabric} details={selectedDetails} rotation={rotation}/>
                   </div>
                   <div className="canvas-side-label"><span>{rotation>90&&rotation<270?(locale==="ru"?"ВИД СЗАДИ":"BACK VIEW"):(locale==="ru"?"ВИД СПЕРЕДИ":"FRONT VIEW")}</span><span>{Math.round(rotation)}°</span></div><div className="canvas-caption">Concept preview · {garment}{selectedDetails.length>0&&<span className="detail-preview-tags"> · {selectedDetails.join(", ")}</span>}</div>
