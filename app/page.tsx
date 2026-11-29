@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight, Bell, ChevronDown, ChevronRight, CircleHelp,
   FolderOpen, Grid2X2, Layers3, Plus, Search, Settings2,
@@ -15,6 +15,9 @@ const swatches = ["#D9D5CC", "#1D1D1B", "#D8A29A", "#8D9B83", "#B5C5D6", "#C9B7D
 
 export default function Home() {
   const [active, setActive] = useState("Studio");
+  const [locale, setLocale] = useState<"en"|"ru">("en");
+  const [rotation, setRotation] = useState(0);
+  const dragRef = useRef<{x:number; angle:number}|null>(null);
   const [garment, setGarment] = useState<Garment>("Jacket");
   const [color, setColor] = useState(swatches[0]);
   const [projectName, setProjectName] = useState("Untitled piece");
@@ -58,24 +61,24 @@ export default function Home() {
       </aside>
       {sidebarOpen && <div className="mobile-shade" onClick={()=>setSidebarOpen(false)} />}
       <section className="main-area">
-        <header className="topbar"><button className="mobile-menu" onClick={()=>setSidebarOpen(!sidebarOpen)}><Grid2X2 size={18}/></button><div className="crumb"><span>Workspace</span><ChevronRight size={14}/><b>{active}</b></div><div className="top-actions"><button className="search-btn"><Search size={16}/><span>Search</span><kbd>⌘ K</kbd></button><button className="icon-btn"><CircleHelp size={17}/></button><button className="icon-btn"><Bell size={17}/></button><div className="avatar small">P</div></div></header>
+        <header className="topbar"><button className="mobile-menu" onClick={()=>setSidebarOpen(!sidebarOpen)}><Grid2X2 size={18}/></button><div className="crumb"><span>Workspace</span><ChevronRight size={14}/><b>{active}</b></div><div className="top-actions"><button className="search-btn" onClick={()=>notify(locale==="ru"?"Поиск пока не подключён":"Search is not connected yet")}><Search size={16}/><span>{locale==="ru"?"Поиск":"Search"}</span><kbd>⌘ K</kbd></button><button className="icon-btn" onClick={()=>notify(locale==="ru"?"Подсказка: выбери категорию, настрой форму, материал и детали.":"Tip: choose a category, then shape, material and details.")} title="Help"><CircleHelp size={17}/></button><button className="icon-btn" onClick={()=>notify(locale==="ru"?"Уведомлений пока нет":"No notifications yet")} title="Notifications"><Bell size={17}/></button><button className="language-switch" onClick={()=>setLocale(v=>v==="en"?"ru":"en")}>{locale==="en"?"RU":"EN"}</button><div className="avatar small">P</div></div></header>
         {active==="Studio" ? <div className="studio-page">
           <div className="page-heading"><div><div className="eyebrow">YOUR CREATIVE SPACE</div><h1>Design without limits.</h1><p>Build the pieces you’ve always imagined.</p></div><button className="new-project" onClick={()=>{setProjectName("Untitled piece");setGarment("Jacket");setColor(swatches[0]);setSilhouette("Relaxed");setLength("Regular");setFabric("Wool blend");setSelectedDetails([]);setSaved(false);notify("New design started")}}><Plus size={16}/> New design</button></div>
           <div className="studio-layout">
             <div className="canvas-column">
-              <div className="canvas-toolbar"><div className="canvas-breadcrumb"><span>Design studio</span><span className="slash">/</span><input value={projectName} onChange={e=>setProjectName(e.target.value)} aria-label="Project name"/></div><div className="canvas-tools"><button title="Undo" onClick={()=>notify("Undo is coming in the next editor pass")}><Undo2 size={16}/></button><button title="Redo" onClick={()=>notify("Redo is coming in the next editor pass")}><Redo2 size={16}/></button><i/><button title="Preview"><Eye size={16}/></button><button title="More"><MoreHorizontal size={16}/></button></div></div>
+              <div className="canvas-toolbar"><div className="canvas-breadcrumb"><span>Design studio</span><span className="slash">/</span><input value={projectName} onChange={e=>setProjectName(e.target.value)} aria-label="Project name"/></div><div className="canvas-tools"><button title="Undo" onClick={()=>notify("Undo is coming in the next editor pass")}><Undo2 size={16}/></button><button title="Redo" onClick={()=>notify("Redo is coming in the next editor pass")}><Redo2 size={16}/></button><i/><button title={locale==="ru"?"Вид сзади / спереди":"Flip front / back"} onClick={()=>setRotation(v=>v===180?0:180)}><Eye size={16}/></button><button title="More"><MoreHorizontal size={16}/></button></div></div>
               <div className="design-canvas">
                 <div className="canvas-meta"><span className="draft-tag"><span/> DRAFT</span><span>01 / DESIGN</span></div>
-                <div className="garment-stage">
+                <div className="garment-stage" onPointerDown={e=>{dragRef.current={x:e.clientX,angle:rotation};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(dragRef.current){setRotation(((dragRef.current.angle+(e.clientX-dragRef.current.x)*0.8)%360+360)%360)}}} onPointerUp={()=>{dragRef.current=null}} onPointerCancel={()=>{dragRef.current=null}}>
                   <div className="stage-halo"/>
-                  <div className="garment-art" style={{"--garment-color":color} as React.CSSProperties}>
+                  <div className="garment-art" style={{"--garment-color":color, transform:`perspective(900px) rotateY(${rotation}deg)`} as React.CSSProperties}>
                     {garment==="Jacket" && <svg viewBox="0 0 400 470" className="jacket-svg" role="img" aria-label="Jacket preview"><path d="M150 66 L109 88 L61 169 L101 195 L122 151 L110 353 Q200 380 290 353 L278 151 L299 195 L339 169 L291 88 L250 66 L223 103 L177 103 Z" fill={color} stroke="#6e6a62" strokeOpacity=".25" strokeWidth="1.5"/><path d="M150 66 L178 104 L200 81 L223 104 L250 66 L224 41 L176 41 Z" fill={color} stroke="#6e6a62" strokeOpacity=".25"/><path d="M200 82 L200 363" stroke="#635f57" strokeOpacity=".5" strokeWidth="2"/><path d="M129 229 L178 241 L169 284 L122 270 Z M271 229 L222 241 L231 284 L278 270 Z" fill="none" stroke="#6e6a62" strokeOpacity=".4"/><path d="M143 87 L120 152 L107 180 M257 87 L280 152 L293 180" fill="none" stroke="#fff" strokeOpacity=".27" strokeWidth="2"/><g fill="#6e6a62" opacity=".75"><circle cx="207" cy="153" r="3"/><circle cx="207" cy="181" r="3"/><circle cx="207" cy="209" r="3"/><circle cx="207" cy="237" r="3"/><circle cx="207" cy="265" r="3"/><circle cx="207" cy="293" r="3"/></g></svg>}
                     {garment==="T-shirt" && <svg viewBox="0 0 400 470" className="jacket-svg" role="img" aria-label="T-shirt preview"><path d="M145 60 L95 80 L52 151 L99 183 L127 147 L115 365 Q200 382 285 365 L273 147 L301 183 L348 151 L305 80 L255 60 L230 91 Q200 117 170 91 Z" fill={color} stroke="#6e6a62" strokeOpacity=".35"/><path d="M170 91 Q200 122 230 91 Q226 130 200 133 Q174 130 170 91Z" fill="#fff" opacity=".16"/><path d="M130 147 L116 363 M270 147 L284 363" stroke="#fff" opacity=".24" strokeWidth="2"/></svg>}
                     {garment!=="Jacket"&&garment!=="T-shirt"&&<svg viewBox="0 0 400 470" className="jacket-svg" role="img" aria-label={garment+" preview"}><path d="M153 64 L110 84 L66 165 L105 188 L128 149 L118 355 Q200 375 282 355 L272 149 L295 188 L334 165 L290 84 L247 64 L225 98 Q200 120 175 98 Z" fill={color} stroke="#6e6a62" strokeOpacity=".3"/><path d="M175 98 Q200 120 225 98" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth="3"/><path d="M124 355 Q200 370 276 355" stroke="#6e6a62" opacity=".35" fill="none" strokeWidth="2"/></svg>}
                   </div>
-                  <div className="canvas-side-label"><span>FRONT VIEW</span><span>01</span></div><div className="canvas-caption">Concept preview · {garment}{selectedDetails.length>0&&<span className="detail-preview-tags"> · {selectedDetails.join(", ")}</span>}</div>
+                  <div className="canvas-side-label"><span>{rotation>90&&rotation<270?(locale==="ru"?"ВИД СЗАДИ":"BACK VIEW"):(locale==="ru"?"ВИД СПЕРЕДИ":"FRONT VIEW")}</span><span>{Math.round(rotation)}°</span></div><div className="canvas-caption">Concept preview · {garment}{selectedDetails.length>0&&<span className="detail-preview-tags"> · {selectedDetails.join(", ")}</span>}</div>
                 </div>
-                <div className="canvas-footer"><div className="canvas-status"><span className="status-dot"/>{saved?"Saved":"Unsaved changes"}</div><span>Stored locally</span></div>
+                <div className="rotation-control"><span>{locale==="ru"?"ПОВОРОТ":"ROTATE"}</span><input type="range" min="0" max="360" value={rotation} onChange={e=>setRotation(Number(e.target.value))} aria-label={locale==="ru"?"Поворот изделия":"Rotate garment"}/><output>{Math.round(rotation)}°</output><button onClick={()=>setRotation(0)}>{locale==="ru"?"Сброс":"Reset"}</button></div><div className="canvas-footer"><div className="canvas-status"><span className="status-dot"/>{saved?"Saved":"Unsaved changes"}</div><span>Stored locally</span></div>
               </div>
               <div className="below-canvas"><div><span className="sub-label">START WITH A CATEGORY</span><div className="category-chips">{garments.map(g=><button key={g} className={garment===g?"category-chip selected":"category-chip"} onClick={()=>{setGarment(g);setSaved(false)}}>{g}</button>)}</div></div><button className="see-all" onClick={()=>setActive("My projects")}>My projects ({savedProjects.length}) <ArrowUpRight size={15}/></button></div>
             </div>
