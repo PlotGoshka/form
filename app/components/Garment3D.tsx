@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[] };
+type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number };
 
 function makeGarment(garment:string,color:string,silhouette:string,length:string,details:string[]){
   const root=new THREE.Group();
@@ -44,7 +44,7 @@ function makeGarment(garment:string,color:string,silhouette:string,length:string
   return root;
 }
 
-export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[]}:Props){
+export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0}:Props){
   const host=useRef<HTMLDivElement>(null);
   const objectRef=useRef<THREE.Group|null>(null);
   const rendererRef=useRef<THREE.WebGLRenderer|null>(null);
@@ -64,6 +64,6 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
     let raf=0;const loop=()=>{raf=requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);};loop();
     return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
   },[]);
-  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current)scene.remove(objectRef.current);const g=makeGarment(garment,color,silhouette,length,details);g.position.y=.1;objectRef.current=g;scene.add(g);},[garment,color,silhouette,length,details]);
+  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current)scene.remove(objectRef.current);const g=makeGarment(garment,color,silhouette,length,details);g.position.y=.1;g.rotation.y=rotation*Math.PI/180;objectRef.current=g;scene.add(g);},[garment,color,silhouette,length,details,rotation]);
   return <div ref={host} className="garment3d-host" aria-label="Interactive 3D garment viewer" style={{width:"100%",height:"100%",minHeight:360}}/>;
 }
