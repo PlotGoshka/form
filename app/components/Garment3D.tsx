@@ -4,12 +4,15 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number };
+type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit" };
 
 function latheVolume(levels:[number,number,number][], material:THREE.Material, segments=48) {
   const vertices:number[]=[]; const indices:number[]=[];
   levels.forEach(([y,rx,rz])=>{for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;vertices.push(Math.cos(a)*rx,y,Math.sin(a)*rz);}});
   for(let j=0;j<levels.length-1;j++)for(let i=0;i<segments;i++){const a=j*segments+i,b=j*segments+(i+1)%segments,c=(j+1)*segments+(i+1)%segments,d=(j+1)*segments+i;indices.push(a,b,d,b,c,d);}
+  const bottomCenter=vertices.length/3;vertices.push(0,levels[levels.length-1][0],0);
+  const topCenter=vertices.length/3;vertices.push(0,levels[0][0],0);
+  for(let i=0;i<segments;i++){indices.push(bottomCenter,(i+1)%segments,i);indices.push(topCenter,(levels.length-1)*segments+i,(levels.length-1)*segments+(i+1)%segments);}
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
   const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
@@ -76,12 +79,12 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   return root;
 }
 
-export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0}:Props){
-  const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
+export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit"}:Props){
+  const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);const controlsRef=useRef<OrbitControls|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
   useEffect(()=>{
     const node=host.current;if(!node)return;
     const scene=new THREE.Scene();scene.background=new THREE.Color("#efeee9");sceneRef.current=scene;
-    const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,.55,5.2);
+    const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,.55,5.2);cameraRef.current=camera;
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setSize(node.clientWidth,node.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;node.appendChild(renderer.domElement);
     scene.add(new THREE.HemisphereLight(0xffffff,0xaaa49a,2.1));
     const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
@@ -93,6 +96,7 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
     let raf=0;const loop=()=>{raf=requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);};loop();
     return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
   },[]);
+  useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.45,5.2]:view==="back"?[0,.45,-5.2]:view==="side"?[5.2,.45,0]:[0,.55,5.2];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
   useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current)scene.remove(objectRef.current);const model=makeGarment(garment,color,silhouette,length,details,fabric);model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation]);
   return <div ref={host} className="garment3d-host" aria-label="Interactive 3D garment viewer" style={{width:"100%",height:"100%",minHeight:360}}/>;
 }
