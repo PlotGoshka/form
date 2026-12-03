@@ -63,16 +63,18 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     const neck=new THREE.Mesh(new THREE.TorusGeometry(kind==="Hoodie"?.205:.16,.045,12,48),trim);neck.position.y=1.13;neck.rotation.x=Math.PI/2;add(neck);
     if(kind==="Hoodie"){
       const hood=new THREE.Mesh(new THREE.SphereGeometry(.27,32,24),cloth);hood.scale.set(1,.92,.72);hood.position.set(0,1.17,-.12);add(hood);
-      const pocket=new THREE.Mesh(new THREE.BoxGeometry(.52,.28,.045),trim);pocket.position.set(0,-.48,.235);add(pocket);
+      if(details.includes("Pockets")){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.52,.28,.045),trim);pocket.position.set(0,-.48,.235);add(pocket);}
     }
     if(kind==="Jacket"){
-      const opening=new THREE.Mesh(new THREE.BoxGeometry(.018,2.04,.018),metal);opening.position.set(0,.04,.247);add(opening);
-      for(let y=.78;y>-.7;y-=.28){const button=new THREE.Mesh(new THREE.SphereGeometry(.027,12,10),metal);button.position.set(.075,y,.25);add(button);}
+      if(details.includes("Zip closure")){const opening=new THREE.Mesh(new THREE.BoxGeometry(.018,2.04,.018),metal);opening.position.set(0,.04,.247);add(opening);}
+      if(details.includes("Button set"))for(let y=.78;y>-.7;y-=.28){const button=new THREE.Mesh(new THREE.SphereGeometry(.027,12,10),metal);button.position.set(.075,y,.25);add(button);}
       if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.23,.25,.025),trim);pocket.position.set(s*.24,-.35,.235);add(pocket);}
       const collarL=new THREE.Mesh(new THREE.BoxGeometry(.22,.32,.07),trim);collarL.position.set(-.13,1.03,.22);collarL.rotation.z=-.42;add(collarL);
       const collarR=collarL.clone();collarR.position.x=.13;collarR.rotation.z=.42;add(collarR);
     }
     if(details.includes("Contrast seams")){seam(-.31,.02,.235,1.8);seam(.31,.02,.235,1.8);}
+    if(details.includes("Embroidery")){const badge=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,6,28),stitch);badge.position.set(.19,.55,.245);add(badge);const mark=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.012),stitch);mark.position.set(.19,.55,.25);mark.rotation.z=.55;add(mark);}
+    if(details.includes("Print")){const print=new THREE.Mesh(new THREE.CircleGeometry(.105,32),trim);print.position.set(-.19,.55,.245);add(print);}
     const hem=new THREE.Mesh(new THREE.CylinderGeometry(.425,.425,.065,48),trim);hem.position.y=bottom;add(hem);
   }
   root.scale.set(fitScale,longScale,fitScale);
