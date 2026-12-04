@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 export type BodyMeasurements = Record<string,string>;
 type Profile = {id:string;name:string;measurements:BodyMeasurements};
@@ -22,9 +22,9 @@ export default function BodyMeasurementsEditor({value,onChange,locale}:Props){
  const [side,setSide]=useState<"front"|"back">("front");
  const [ready,setReady]=useState(false);
  const ru=locale==="ru";
- useEffect(()=>{try{const raw=localStorage.getItem("form-body-profiles-v1");if(raw){const parsed=JSON.parse(raw) as Profile[];if(Array.isArray(parsed)&&parsed.length){setProfiles(parsed);setActiveId(parsed[0].id);setProfileName(parsed[0].name);onChange({...initial,...parsed[0].measurements});}else setProfiles([{id:"default",name:"My measurements",measurements:initial}]);}else setProfiles([{id:"default",name:"My measurements",measurements:initial}]);}catch{setProfiles([{id:"default",name:"My measurements",measurements:initial}]);}setReady(true);},[]);
+ useEffect(()=>{try{const raw=localStorage.getItem("form-body-profiles-v1");if(raw){const parsed=JSON.parse(raw) as Profile[];if(Array.isArray(parsed)&&parsed.length){setProfiles(parsed);setActiveId(parsed[0].id);setProfileName(parsed[0].name);onChange({...initial,...parsed[0].measurements});}else setProfiles([{id:"default",name:"My measurements",measurements:initial}]);}else setProfiles([{id:"default",name:"My measurements",measurements:initial}]);}catch{setProfiles([{id:"default",name:"My measurements",measurements:initial}]);}setReady(true);},[onChange]);
  useEffect(()=>{if(ready)try{localStorage.setItem("form-body-profiles-v1",JSON.stringify(profiles));}catch{}},[profiles,ready]);
- const labels=useMemo(()=>Object.fromEntries(fields.flatMap(g=>g.items.map(([key,en,ruLabel])=>[key,ru?ruLabel:en]))),[ru]);
+
  const update=(key:string,display:string)=>{const cm=unit==="cm"?display:String(Number(display)*2.54);const next={...value,[key]:cm};onChange(next);setProfiles(old=>old.map(p=>p.id===activeId?{...p,name:profileName,measurements:next}:p));};
  const choose=(id:string)=>{const p=profiles.find(x=>x.id===id);if(!p)return;setActiveId(id);setProfileName(p.name);onChange({...initial,...p.measurements});};
  const addProfile=()=>{const p={id:"p-"+Date.now(),name:ru?"Новый профиль":"New profile",measurements:{...value}};setProfiles(old=>[...old,p]);setActiveId(p.id);setProfileName(p.name);};
