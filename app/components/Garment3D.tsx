@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string> };
+type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string>; fitEnabled?:boolean };
 
 function latheVolume(levels:[number,number,number][], material:THREE.Material, segments=48) {
   const vertices:number[]=[]; const indices:number[]=[];
@@ -17,7 +17,7 @@ function latheVolume(levels:[number,number,number][], material:THREE.Material, s
   const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
-function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
+function applyBodyProfile(mesh:THREE.Mesh, measurements:Record<string,string>, kind:string) {\n  const value=(key:string,base:number)=>Math.min(1.25,Math.max(.78,(Number(measurements[key])||base)/base));\n  const chest=value("chest",94), waist=value("waist",76), hips=value("hips",98), shoulder=value("shoulder",42);\n  const position=mesh.geometry.getAttribute("position") as THREE.BufferAttribute;\n  for(let i=0;i<position.count;i++){\n    const y=position.getY(i); let factor=1;\n    if(kind==="Pants"){factor=y>.45?value("thigh",56):y>-.55?value("knee",38):value("calf",36);}\n    else if(kind==="Skirt"){factor=y>.35?hips:y>-.1?hips*.96:hips;}\n    else if(y>.78)factor=shoulder;\n    else if(y>.12){const t=(.78-y)/.66;factor=shoulder*(1-t)+chest*t;}\n    else if(y>-.38){const t=(.12-y)/.5;factor=chest*(1-t)+waist*t;}\n    else {const t=Math.min(1,(-.38-y)/.55);factor=waist*(1-t)+hips*t;}\n    position.setX(i,position.getX(i)*factor);\n  }\n  position.needsUpdate=true; mesh.geometry.computeVertexNormals();\n}\n\nfunction sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
   const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),32,8,false),material);
   mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
@@ -53,7 +53,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.025),trim);pocket.position.set(s*.31,-.18,.27);add(pocket);}
   } else {
     const bottom=kind==="Hoodie"?-.92:-1.02;
-    const torso=latheVolume([[1.12,.34,.2],[.98,.43,.235],[.65,.46,.25],[.2,.43,.24],[bottom,.42,.23]],cloth,48);add(torso);
+    const torso=latheVolume([[1.12,.34,.2],[.98,.43,.235],[.65,.46,.25],[.2,.43,.24],[bottom,.42,.23]],cloth,48);applyBodyProfile(torso,measurements,kind);add(torso);
     const sleeveEnd=(kind==="T-shirt"?.42:.12)*Math.min(1.2,Math.max(.82,(Number(measurements.arm)||61)/61));
     for(const s of [-1,1]){
       add(sleeve(new THREE.Vector3(s*.36,.91,0),new THREE.Vector3(s*.83,sleeveEnd,.015),.19,kind==="T-shirt"?.145:.115,cloth));
@@ -91,7 +91,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   return root;
 }
 
-export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={}}:Props){
+export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={},fitEnabled=false}:Props){
   const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
   useEffect(()=>{
     const node=host.current;if(!node)return;
@@ -109,6 +109,6 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
     return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
   },[]);
   useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.45,5.2]:view==="back"?[0,.45,-5.2]:view==="side"?[5.2,.45,0]:[0,.55,5.2];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
-  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current){scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}const model=makeGarment(garment,color,silhouette,length,details,fabric,measurements);model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements]);
+  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current){scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}const model=makeGarment(garment,color,silhouette,length,details,fabric,fitEnabled?measurements:{});model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements,fitEnabled]);
   return <div ref={host} className="garment3d-host" aria-label="Interactive 3D garment viewer" style={{width:"100%",height:"100%",minHeight:360}}/>;
 }
