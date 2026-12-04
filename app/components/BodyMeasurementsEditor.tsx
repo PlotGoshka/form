@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type BodyMeasurements = Record<string, string>;
 type Profile = { id: string; name: string; measurements: BodyMeasurements; customLabels: string[] };
@@ -77,7 +77,7 @@ export default function BodyMeasurementsEditor({ value, onChange, locale }: Prop
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("form-body-profiles-v2");
+      const raw = localStorage.getItem("form-body-profiles-v2") || localStorage.getItem("form-body-profiles-v1");
       const parsed = raw ? JSON.parse(raw) as Profile[] : [];
       const safe = Array.isArray(parsed) && parsed.length
         ? parsed.map(p=>({id:String(p.id),name:String(p.name||"Profile"),measurements:{...initial,...p.measurements},customLabels:Array.isArray(p.customLabels)?p.customLabels:[]}))
