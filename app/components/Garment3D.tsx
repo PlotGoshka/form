@@ -83,7 +83,6 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   const hipRatio=ratio("hips",98,.82,1.22);
   const shoulderRatio=ratio("shoulder",42,.82,1.2);
   const heightRatio=ratio("height",172,.9,1.12);
-  const armRatio=ratio("arm",61,.82,1.2);
   const inseamRatio=ratio("inseam",79,.82,1.2);
   const widthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:kind==="Jacket"||kind==="Hoodie"||kind==="T-shirt"?Math.max(chestRatio,shoulderRatio):Math.max(chestRatio,hipRatio);
   const depthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:Math.max(chestRatio,waistRatio);
