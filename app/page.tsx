@@ -74,7 +74,7 @@ export default function Home() {
                 <div className="garment-stage">
                   <div className="stage-halo"/>
                   <div className="garment-art">
-                    <Garment3D garment={garment} color={color} silhouette={silhouette} length={length} fabric={fabric} details={selectedDetails} rotation={rotation} view={view} measurements={measurements}/>
+                    <Garment3D garment={garment} color={color} silhouette={silhouette} length={length} fabric={fabric} details={selectedDetails} rotation={rotation} view={view} measurements={measurements} fitEnabled={fitMode}/>
                   </div>
                   <div className="canvas-side-label"><span>{rotation>90&&rotation<270?(locale==="ru"?"ВИД СЗАДИ":"BACK VIEW"):(locale==="ru"?"ВИД СПЕРЕДИ":"FRONT VIEW")}</span><span>{Math.round(rotation)}°</span></div><div className="canvas-caption">Concept preview · {garment}{selectedDetails.length>0&&<span className="detail-preview-tags"> · {selectedDetails.join(", ")}</span>}</div>
                 </div>
