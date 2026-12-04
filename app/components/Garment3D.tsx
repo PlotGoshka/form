@@ -80,7 +80,8 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   const chestRatio=Math.min(1.28,Math.max(.78,(Number(measurements.chest)||94)/94));
   const hipRatio=Math.min(1.28,Math.max(.78,(Number(measurements.hips)||98)/98));
   const shoulderRatio=Math.min(1.25,Math.max(.8,(Number(measurements.shoulder)||42)/42));
-  const widthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:kind==="Jacket"||kind==="Hoodie"||kind==="T-shirt"?Math.max(chestRatio,shoulderRatio):Math.max(chestRatio,hipRatio);\n  root.scale.set(fitScale*widthRatio,longScale,fitScale);
+  const widthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:kind==="Jacket"||kind==="Hoodie"||kind==="T-shirt"?Math.max(chestRatio,shoulderRatio):Math.max(chestRatio,hipRatio);
+  root.scale.set(fitScale*widthRatio,longScale,fitScale);
   return root;
 }
 
