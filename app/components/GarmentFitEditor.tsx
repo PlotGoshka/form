@@ -24,7 +24,7 @@ export default function GarmentFitEditor({body,garment,locale}:Props){
  const modeDelta=mode==="slim"?-3:mode==="relaxed"?5:0;
  const rows=useMemo(()=>zones.map(z=>{const b=Number(body[z.bodyKey])||0;const baseEase=Math.max(z.kind==="circ"?-8:z.kind==="width"?-3:0,z.ease+modeDelta);const e=Number(ease[z.key]??String(baseEase));const target=custom[z.key]!==undefined&&custom[z.key]!==""?Number(custom[z.key]):b+e;return {...z,bodyValue:b,easeValue:e,target};}),[zones,body,ease,custom,modeDelta]);
  const unit="cm";
- const update=(setter:typeof setEase,key:string,val:string)=>{if(val!==""&&!/^\d{0,3}(\.\d{0,1})?$/.test(val))return;setter(old=>({...old,[key]:val}));};
+ const update=(setter:typeof setEase,key:string,val:string,allowNegative=false)=>{const pattern=allowNegative?/^-?\d{0,3}(\.\d{0,1})?$/:/^\d{0,3}(\.\d{0,1})?$/;if(val!==""&&!pattern.test(val))return;setter(old=>({...old,[key]:val}));};
  const reset=()=>{setEase({});setCustom({});setMode("regular");};
  return <section className="garment-fit-editor">
   <div className="garment-fit-heading"><div><b>{ru?"Конструкция и прибавки":"Garment dimensions & ease"}</b><small>{ru?"От мерок тела к размерам готовой вещи":"Translate body measurements into finished garment dimensions"}</small></div><button type="button" onClick={reset}>{ru?"Сбросить":"Reset"}</button></div>
