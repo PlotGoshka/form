@@ -54,7 +54,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   } else {
     const bottom=kind==="Hoodie"?-.92:-1.02;
     const torso=latheVolume([[1.12,.34,.2],[.98,.43,.235],[.65,.46,.25],[.2,.43,.24],[bottom,.42,.23]],cloth,48);add(torso);
-    const sleeveEnd=kind==="T-shirt"?.42:.12;
+    const sleeveEnd=(kind==="T-shirt"?.42:.12)*Math.min(1.2,Math.max(.82,(Number(measurements.arm)||61)/61));
     for(const s of [-1,1]){
       add(sleeve(new THREE.Vector3(s*.36,.91,0),new THREE.Vector3(s*.83,sleeveEnd,.015),.19,kind==="T-shirt"?.145:.115,cloth));
       const cuff=new THREE.Mesh(new THREE.CylinderGeometry(kind==="T-shirt"?.147:.12,kind==="T-shirt"?.147:.12,.065,32),trim);
@@ -77,16 +77,23 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     if(details.includes("Print")){const print=new THREE.Mesh(new THREE.CircleGeometry(.105,32),trim);print.position.set(-.19,.55,.245);add(print);}
     const hem=new THREE.Mesh(new THREE.CylinderGeometry(.425,.425,.065,48),trim);hem.position.y=bottom;add(hem);
   }
-  const chestRatio=Math.min(1.28,Math.max(.78,(Number(measurements.chest)||94)/94));
-  const hipRatio=Math.min(1.28,Math.max(.78,(Number(measurements.hips)||98)/98));
-  const shoulderRatio=Math.min(1.25,Math.max(.8,(Number(measurements.shoulder)||42)/42));
+  const ratio=(key:string,base:number,min=.82,max=1.2)=>Math.min(max,Math.max(min,(Number(measurements[key])||base)/base));
+  const chestRatio=ratio("chest",94,.82,1.22);
+  const waistRatio=ratio("waist",76,.82,1.22);
+  const hipRatio=ratio("hips",98,.82,1.22);
+  const shoulderRatio=ratio("shoulder",42,.82,1.2);
+  const heightRatio=ratio("height",172,.9,1.12);
+  const armRatio=ratio("arm",61,.82,1.2);
+  const inseamRatio=ratio("inseam",79,.82,1.2);
   const widthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:kind==="Jacket"||kind==="Hoodie"||kind==="T-shirt"?Math.max(chestRatio,shoulderRatio):Math.max(chestRatio,hipRatio);
-  root.scale.set(fitScale*widthRatio,longScale,fitScale);
+  const depthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:Math.max(chestRatio,waistRatio);
+  root.scale.set(fitScale*widthRatio,longScale*(kind==="Pants"?inseamRatio:heightRatio),fitScale*depthRatio);
+  root.userData.bodyRatios={chestRatio,waistRatio,hipRatio,shoulderRatio,armRatio};
   return root;
 }
 
 export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={}}:Props){
-  const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);const controlsRef=useRef<OrbitControls|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
+  const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
   useEffect(()=>{
     const node=host.current;if(!node)return;
     const scene=new THREE.Scene();scene.background=new THREE.Color("#efeee9");sceneRef.current=scene;
@@ -103,6 +110,6 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
     return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
   },[]);
   useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.45,5.2]:view==="back"?[0,.45,-5.2]:view==="side"?[5.2,.45,0]:[0,.55,5.2];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
-  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current)scene.remove(objectRef.current);const model=makeGarment(garment,color,silhouette,length,details,fabric,measurements);model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements]);
+  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current){scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}const model=makeGarment(garment,color,silhouette,length,details,fabric,measurements);model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements]);
   return <div ref={host} className="garment3d-host" aria-label="Interactive 3D garment viewer" style={{width:"100%",height:"100%",minHeight:360}}/>;
 }
