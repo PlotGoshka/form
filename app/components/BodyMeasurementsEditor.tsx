@@ -94,13 +94,6 @@ export default function BodyMeasurementsEditor({ value, onChange, locale }: Prop
     try { localStorage.setItem("form-body-profiles-v2",JSON.stringify(profiles)); } catch {}
   },[profiles]);
 
-  const selectedLabel = useMemo(() => {
-    for (const group of groups) {
-      const item = group.items.find(x=>x[0]===selected);
-      if (item) return ru ? item[2] : item[1];
-    }
-    return customLabels.find(x=>("custom_"+x.toLowerCase().replace(/[^a-z0-9а-я]+/gi,"_"))===selected) || (ru?"Своя мерка":"Custom measurement");
-  },[selected,customLabels,ru]);
 
   const display = (raw:string) => {
     if (raw === "") return "";
