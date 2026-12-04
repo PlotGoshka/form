@@ -44,3 +44,28 @@
 .body-custom-add button{border:1px solid #d9d4ca;border-radius:5px;background:#eeece6;color:#625d52;padding:0 10px;font:inherit;font-size:9px;cursor:pointer}
 .body-custom-add button:disabled{opacity:.4;cursor:not-allowed}
 .body-measure-foot{line-height:1.65}
+
+/* Finished garment measurement and ease editor */
+.garment-fit-editor{margin-top:16px;padding-top:14px;border-top:1px solid #e6e2da;color:#4b4943}
+.garment-fit-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.garment-fit-heading>div{display:flex;flex-direction:column;gap:4px}
+.garment-fit-heading b{font-size:10px;font-weight:650;color:#514d45}
+.garment-fit-heading small{font-size:8px;line-height:1.45;color:#969084}
+.garment-fit-heading>button{border:0;background:transparent;color:#9a8b75;font:inherit;font-size:8px;text-decoration:underline;cursor:pointer}
+.ease-mode-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px}
+.ease-mode-row>span{font-size:9px;color:#817a6e}
+.ease-mode-row>div{display:flex;gap:3px;padding:3px;background:#eeece6;border-radius:5px}
+.ease-mode-row button{border:0;background:transparent;border-radius:3px;padding:6px 7px;color:#817b70;font:inherit;font-size:8px;cursor:pointer}
+.ease-mode-row button.selected{background:#fff;color:#39362f;box-shadow:0 1px 3px #29251d12}
+.ease-explainer{margin:0 0 10px;color:#8e887d;font-size:8px;line-height:1.55}
+.garment-fit-table{border:1px solid #e7e3dc;border-radius:6px;overflow:hidden}
+.garment-fit-table-head,.garment-fit-row{display:grid;grid-template-columns:minmax(0,1.15fr) .55fr .68fr .72fr;align-items:center;gap:5px;padding:7px 6px}
+.garment-fit-table-head{background:#f0eee8;color:#8d877c;font-size:7px;letter-spacing:.35px;text-transform:uppercase}
+.garment-fit-row{border-top:1px solid #eeeae3;background:#fbfaf7}
+.garment-fit-row>span{font-size:8px;line-height:1.3;color:#69645a}
+.garment-fit-row>strong{font-size:9px;font-weight:550;font-variant-numeric:tabular-nums;color:#4e4a42}
+.garment-fit-row>label{display:flex;align-items:center;gap:2px;min-width:0;border-bottom:1px solid #e5e0d6;padding:3px 1px}
+.garment-fit-row input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#49453d;font:inherit;font-size:9px;font-variant-numeric:tabular-nums}
+.garment-fit-row small{font-size:7px;color:#a19a8f}
+.ease-footnote{margin-top:8px;color:#a09a8f;font-size:7.5px;line-height:1.55}
+@media(max-width:420px){.garment-fit-table-head,.garment-fit-row{grid-template-columns:minmax(0,1.1fr) .48fr .64fr .7fr;gap:3px;padding-left:4px;padding-right:4px}.garment-fit-row>span{font-size:7.5px}.garment-fit-row input{font-size:8px}.ease-mode-row button{padding:6px 5px}}
