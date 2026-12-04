@@ -30,3 +30,17 @@
 .body-map{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#eeece6;border:1px solid #e3dfd7;border-radius:7px;min-height:180px;padding:8px}.body-map svg{height:170px;width:132px}.body-map-note{font-size:8px;color:#8f897e;text-align:center;line-height:1.5;padding:3px 4px 2px}
 .body-measure-group{margin-top:15px}.body-measure-group h4{margin:0 0 8px;font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#777166}.body-measure-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .body-measure-grid label{display:block;min-width:0;border:1px solid #e5e1d9;background:#faf9f6;border-radius:5px;padding:7px 8px;cursor:text}.body-measure-grid label.measure-selected{border-color:#b9a78d;background:#f4f0e9}.body-measure-grid label>span{display:block;min-height:23px;font-size:9px;line-height:1.35;color:#777268}.body-measure-grid label>div{display:flex;align-items:center;gap:5px}.body-measure-grid input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#35332e;font:inherit;font-size:13px;font-variant-numeric:tabular-nums}.body-measure-grid small{font-size:8px;color:#a19b90}.body-measure-foot{margin:12px 0 0;color:#a09a8f;font-size:8px;line-height:1.5}
+
+/* Refined measurement workflow */
+.body-measure-intro{font-size:9px;line-height:1.55;color:#8b857a;margin:0 0 10px;padding:9px 10px;background:#f6f4ef;border-left:2px solid #b8a98f;border-radius:0 5px 5px 0}
+.body-map-tabs .guide-toggle{margin-left:auto;background:transparent;border-color:transparent;color:#9a9387;padding-left:5px;padding-right:5px}
+.body-measure-grid label{transition:border-color .16s,background .16s}
+.body-measure-grid label:focus-within{border-color:#a99b83;background:#f5f2eb}
+.body-measure-grid label>em{display:block;margin-top:6px;padding-top:6px;border-top:1px solid #e8e2d8;color:#8b806e;font-size:8px;line-height:1.45;font-style:normal}
+.body-measure-grid input{font-variant-numeric:tabular-nums;letter-spacing:.1px}
+.body-custom-add{display:flex;gap:6px;margin-top:14px}
+.body-custom-add input{flex:1;min-width:0;height:34px;border:1px solid #e2ded6;border-radius:5px;background:#faf9f6;padding:0 9px;color:#49463f;font:inherit;font-size:9px;outline:none}
+.body-custom-add input:focus{border-color:#b4a58c}
+.body-custom-add button{border:1px solid #d9d4ca;border-radius:5px;background:#eeece6;color:#625d52;padding:0 10px;font:inherit;font-size:9px;cursor:pointer}
+.body-custom-add button:disabled{opacity:.4;cursor:not-allowed}
+.body-measure-foot{line-height:1.65}
