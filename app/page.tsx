@@ -26,7 +26,7 @@ export default function Home() {
   const [projectName, setProjectName] = useState("Untitled piece");
   const [saved, setSaved] = useState(false);
   const [fitMode, setFitMode] = useState(false);
-  const [measurements, setMeasurements] = useState({ height:"172", neck:"36", shoulder:"42", chest:"94", underbust:"82", backWidth:"38", backLength:"42", arm:"61", upperArm:"29", elbow:"25", wrist:"16", frontLength:"44", waist:"76", highHip:"88", hips:"98", inseam:"79", outseam:"103", thigh:"56", knee:"38", calf:"36", ankle:"22", rise:"27" });
+  const [measurements, setMeasurements] = useState<Record<string,string>>({ height:"172", neck:"36", shoulder:"42", chest:"94", underbust:"82", backWidth:"38", backLength:"42", arm:"61", upperArm:"29", elbow:"25", wrist:"16", frontLength:"44", waist:"76", highHip:"88", hips:"98", inseam:"79", outseam:"103", thigh:"56", knee:"38", calf:"36", ankle:"22", rise:"27" });
   const [savedProjects, setSavedProjects] = useState<{name:string; garment:Garment; color:string; silhouette:string; length:string; fabric:string; measurements:typeof measurements; details:string[]}[]>([]);
   const [units, setUnits] = useState<"cm"|"in">("cm");
   const [selectedDetails, setSelectedDetails] = useState<string[]>([]);
