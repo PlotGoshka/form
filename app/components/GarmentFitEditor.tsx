@@ -11,7 +11,6 @@ const definitions:Record<string,Zone[]>={
   Skirt:[{key:"waist",labelRu:"Талия",labelEn:"Waist",bodyKey:"waist",ease:2,kind:"circ"},{key:"hips",labelRu:"Бёдра",labelEn:"Hips",bodyKey:"hips",ease:6,kind:"circ"}],
   Dress:[{key:"chest",labelRu:"Грудь",labelEn:"Chest",bodyKey:"chest",ease:8,kind:"circ"},{key:"waist",labelRu:"Талия",labelEn:"Waist",bodyKey:"waist",ease:6,kind:"circ"},{key:"hips",labelRu:"Бёдра",labelEn:"Hips",bodyKey:"hips",ease:8,kind:"circ"},{key:"shoulder",labelRu:"Плечи",labelEn:"Shoulders",bodyKey:"shoulder",ease:1,kind:"width"}]
 };
-const defaults:Record<string,number>={Jacket:12,Hoodie:14,"T-shirt":8,Pants:4,Skirt:4,Dress:8};
 export default function GarmentFitEditor({body,garment,locale}:Props){
  const ru=locale==="ru";
  const zones=definitions[garment]||definitions.Jacket;
@@ -23,7 +22,7 @@ export default function GarmentFitEditor({body,garment,locale}:Props){
  useEffect(()=>{try{const raw=localStorage.getItem(storageKey);const parsed=raw?JSON.parse(raw):{};setEase(parsed.ease||{});setCustom(parsed.custom||{});setMode(parsed.mode||"regular");}catch{setEase({});setCustom({});setMode("regular");}setLoaded(true);},[storageKey]);
  useEffect(()=>{if(loaded)try{localStorage.setItem(storageKey,JSON.stringify({ease,custom,mode}));}catch{}},[ease,custom,mode,loaded,storageKey]);
  const modeDelta=mode==="slim"?-3:mode==="relaxed"?5:0;
- const rows=useMemo(()=>zones.map(z=>{const b=Number(body[z.bodyKey])||0;const e=Number(ease[z.key]??String(z.ease+modeDelta));const target=custom[z.key]!==undefined&&custom[z.key]!==""?Number(custom[z.key]):b+e;return {...z,bodyValue:b,easeValue:e,target,manual:custom[z.key]!==undefined&&custom[z.key]!==""};}),[zones,body,ease,custom,modeDelta]);
+ const rows=useMemo(()=>zones.map(z=>{const b=Number(body[z.bodyKey])||0;const baseEase=Math.max(z.kind==="circ"?-8:z.kind==="width"?-3:0,z.ease+modeDelta);const e=Number(ease[z.key]??String(baseEase));const target=custom[z.key]!==undefined&&custom[z.key]!==""?Number(custom[z.key]):b+e;return {...z,bodyValue:b,easeValue:e,target};}),[zones,body,ease,custom,modeDelta]);
  const unit="cm";
  const update=(setter:typeof setEase,key:string,val:string)=>{if(val!==""&&!/^\d{0,3}(\.\d{0,1})?$/.test(val))return;setter(old=>({...old,[key]:val}));};
  const reset=()=>{setEase({});setCustom({});setMode("regular");};
@@ -36,8 +35,8 @@ export default function GarmentFitEditor({body,garment,locale}:Props){
    {rows.map(r=><div className="garment-fit-row" key={r.key}>
     <span>{ru?r.labelRu:r.labelEn}</span>
     <strong>{r.bodyValue?r.bodyValue.toFixed(1):"—"}</strong>
-    <label><input aria-label={(ru?r.labelRu:r.labelEn)+" ease"} inputMode="decimal" value={ease[r.key]??String(r.ease+modeDelta)} onChange={e=>{update(setEase,r.key,e.target.value);setCustom(old=>({...old,[r.key]:""}));}}/><small>{unit}</small></label>
-    <label><input aria-label={(ru?r.labelRu:r.labelEn)+" garment dimension"} inputMode="decimal" value={custom[r.key]??(r.bodyValue?(r.bodyValue+Number(ease[r.key]??r.ease+modeDelta)).toFixed(1):"")} onChange={e=>update(setCustom,r.key,e.target.value)}/><small>{unit}</small></label>
+    <label><input aria-label={(ru?r.labelRu:r.labelEn)+" ease"} inputMode="decimal" value={ease[r.key]??String(Math.max(r.kind==="circ"?-8:r.kind==="width"?-3:0,r.ease+modeDelta))} onChange={e=>{update(setEase,r.key,e.target.value,true);setCustom(old=>({...old,[r.key]:""}));}}/><small>{unit}</small></label>
+    <label><input aria-label={(ru?r.labelRu:r.labelEn)+" garment dimension"} inputMode="decimal" value={custom[r.key]??(r.bodyValue?(r.bodyValue+Number(ease[r.key]??Math.max(r.kind==="circ"?-8:r.kind==="width"?-3:0,r.ease+modeDelta))).toFixed(1):"")} onChange={e=>update(setCustom,r.key,e.target.value)}/><small>{unit}</small></label>
    </div>)}
   </div>
   <div className="ease-footnote">{ru?"Если вручную изменить размер изделия, он будет отличаться от расчёта по прибавке. Все значения — проектные ориентиры, не готовая выкройка.":"Manually editing a finished dimension overrides the calculated ease. These are design specifications, not a production-ready pattern."}</div>
