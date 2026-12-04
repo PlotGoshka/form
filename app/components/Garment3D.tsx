@@ -17,7 +17,24 @@ function latheVolume(levels:[number,number,number][], material:THREE.Material, s
   const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
-function applyBodyProfile(mesh:THREE.Mesh, measurements:Record<string,string>, kind:string) {\n  const value=(key:string,base:number)=>Math.min(1.25,Math.max(.78,(Number(measurements[key])||base)/base));\n  const chest=value("chest",94), waist=value("waist",76), hips=value("hips",98), shoulder=value("shoulder",42);\n  const position=mesh.geometry.getAttribute("position") as THREE.BufferAttribute;\n  for(let i=0;i<position.count;i++){\n    const y=position.getY(i); let factor=1;\n    if(kind==="Pants"){factor=y>.45?value("thigh",56):y>-.55?value("knee",38):value("calf",36);}\n    else if(kind==="Skirt"){factor=y>.35?hips:y>-.1?hips*.96:hips;}\n    else if(y>.78)factor=shoulder;\n    else if(y>.12){const t=(.78-y)/.66;factor=shoulder*(1-t)+chest*t;}\n    else if(y>-.38){const t=(.12-y)/.5;factor=chest*(1-t)+waist*t;}\n    else {const t=Math.min(1,(-.38-y)/.55);factor=waist*(1-t)+hips*t;}\n    position.setX(i,position.getX(i)*factor);\n  }\n  position.needsUpdate=true; mesh.geometry.computeVertexNormals();\n}\n\nfunction sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
+function applyBodyProfile(mesh:THREE.Mesh, measurements:Record<string,string>, kind:string) {
+  const value=(key:string,base:number)=>Math.min(1.25,Math.max(.78,(Number(measurements[key])||base)/base));
+  const chest=value("chest",94), waist=value("waist",76), hips=value("hips",98), shoulder=value("shoulder",42);
+  const position=mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+  for(let i=0;i<position.count;i++){
+    const y=position.getY(i); let factor=1;
+    if(kind==="Pants"){factor=y>.45?value("thigh",56):y>-.55?value("knee",38):value("calf",36);}
+    else if(kind==="Skirt"){factor=y>.35?hips:y>-.1?hips*.96:hips;}
+    else if(y>.78)factor=shoulder;
+    else if(y>.12){const t=(.78-y)/.66;factor=shoulder*(1-t)+chest*t;}
+    else if(y>-.38){const t=(.12-y)/.5;factor=chest*(1-t)+waist*t;}
+    else {const t=Math.min(1,(-.38-y)/.55);factor=waist*(1-t)+hips*t;}
+    position.setX(i,position.getX(i)*factor);
+  }
+  position.needsUpdate=true; mesh.geometry.computeVertexNormals();
+}
+
+function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
   const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),32,8,false),material);
   mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
