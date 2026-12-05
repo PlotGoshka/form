@@ -114,7 +114,7 @@ function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,materi
       const v=point.clone()
         .addScaledVector(side,Math.cos(a)*radius)
         .addScaledVector(depth,Math.sin(a)*radius*.82);
-      vertices.push(v.x,v.y,v.z);
+      v.sub(start);vertices.push(v.x,v.y,v.z);
     }
   }
   for(let j=0;j<rings;j++)for(let i=0;i<segments;i++){
@@ -125,7 +125,7 @@ function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,materi
   geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
   geo.setIndex(indices);geo.computeVertexNormals();
   const mesh=new THREE.Mesh(geo,material);
-  mesh.name="garment-sleeve";mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+  mesh.name="garment-sleeve";mesh.position.copy(start);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
 function makeGarment(kind:string,color:string,fit:string,length:string,details:string[],fabric:string,measurements:Record<string,string>,garmentDimensions:Record<string,number>,shape:ShapeControls) {
