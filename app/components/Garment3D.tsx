@@ -19,6 +19,20 @@ function latheVolume(levels:[number,number,number][], material:THREE.Material, s
   const mesh=new THREE.Mesh(geo,material);mesh.name="garment-volume";mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
+function tailoredPanel(levels:[number,number,number][],material:THREE.Material) {
+  const shape=new THREE.Shape();
+  const bottom=levels[levels.length-1];
+  shape.moveTo(bottom[1],bottom[0]);
+  for(let i=levels.length-2;i>=0;i--)shape.lineTo(levels[i][1],levels[i][0]);
+  for(let i=0;i<levels.length;i++)shape.lineTo(-levels[i][1],levels[i][0]);
+  shape.closePath();
+  const depth=levels.reduce((sum,row)=>sum+row[2],0)/levels.length*2;
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.018,bevelThickness:.018,curveSegments:8});
+  geometry.translate(0,0,-depth/2);
+  geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,material);mesh.name="garment-volume";mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+}
+
 function applyBodyProfile(mesh:THREE.Mesh, measurements:Record<string,string>, kind:string) {
   const value=(key:string,base:number)=>Math.min(1.25,Math.max(.78,(Number(measurements[key])||base)/base));
   const chest=value("chest",94), waist=value("waist",76), hips=value("hips",98), shoulder=value("shoulder",42);
@@ -84,13 +98,13 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     const band=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.16,64),trim);band.position.y=.82;add(band);
     for(let i=-2;i<=2;i++){const x=i*.19;const seamLine=new THREE.Mesh(new THREE.BoxGeometry(.008,1.28,.008),stitch);seamLine.position.set(x,-.02,.34-Math.abs(x)*.12);add(seamLine);}
   } else if(kind==="Dress"){
-    const dress=latheVolume([[1.16,.27,.19],[.94,.34,.22],[.55,.31,.2],[.25,.36,.24],[-.1,.48,.3],[-.65,.68,.42],[-.82,.7,.43]],cloth,64);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(dress,kind,garmentDimensions);add(dress);
+    const dress=tailoredPanel([[1.16,.27,.19],[.94,.34,.22],[.55,.31,.2],[.25,.36,.24],[-.1,.48,.3],[-.65,.68,.42],[-.82,.7,.43]],cloth);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(dress,kind,garmentDimensions);add(dress);
     const neckline=new THREE.Mesh(new THREE.TorusGeometry(.205,.028,10,48),trim);neckline.position.y=1.12;neckline.rotation.x=Math.PI/2;add(neckline);
     for(const s of [-1,1]){add(sleeve(new THREE.Vector3(s*.28,.91,0),new THREE.Vector3(s*.57,.28,0),.145,.105,cloth));}
     if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.025),trim);pocket.position.set(s*.31,-.18,.27);add(pocket);}
   } else {
     const bottom=kind==="Hoodie"?-.92:-1.02;
-    const torso=latheVolume([[1.12,.34,.2],[.98,.43,.235],[.65,.46,.25],[.2,.43,.24],[bottom,.42,.23]],cloth,48);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(torso,kind,garmentDimensions);else applyBodyProfile(torso,measurements,kind);add(torso);
+    const torso=tailoredPanel([[1.12,.34,.2],[.98,.43,.235],[.65,.46,.25],[.2,.43,.24],[bottom,.42,.23]],cloth);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(torso,kind,garmentDimensions);else applyBodyProfile(torso,measurements,kind);add(torso);
     const sleeveEnd=(kind==="T-shirt"?.42:.12)*Math.min(1.2,Math.max(.82,(Number(measurements.arm)||61)/61));
     for(const s of [-1,1]){
       add(sleeve(new THREE.Vector3(s*.36,.91,0),new THREE.Vector3(s*.83,sleeveEnd,.015),.19,kind==="T-shirt"?.145:.115,cloth));
@@ -141,6 +155,7 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
   const selectedRef=useRef<THREE.Mesh|null>(null);
   const outlineRef=useRef<THREE.BoxHelper|null>(null);
   const [selectedPart,setSelectedPart]=useState("");
+  const localeLabel=(key:string)=>({Sleeve:"Рукав", "Garment panel":"Полотно изделия",Collar:"Воротник",Cuff:"Манжета",Pocket:"Карман",Detail:"Деталь"}[key]||key);
   const [transformMode,setTransformMode]=useState<"translate"|"rotate"|"scale">("translate");
 
   useEffect(()=>{
@@ -189,13 +204,13 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
   return <div className="garment-editor-viewport">
     <div ref={host} className="garment3d-host" aria-label="Select and transform garment parts in 3D" style={{width:"100%",height:"100%",minHeight:360}}/>
     <div className="part-edit-toolbar">
-      <span className="part-edit-selection">{selectedPart?selectedPart:"Select a garment part"}</span>
+      <span className="part-edit-selection">{selectedPart?localeLabel(selectedPart):"Выбери деталь на модели"}</span>
       <div className="part-edit-modes">
-        <button type="button" className={transformMode==="translate"?"active":""} onClick={()=>setTransformMode("translate")} title="Move part">Move</button>
-        <button type="button" className={transformMode==="rotate"?"active":""} onClick={()=>setTransformMode("rotate")} title="Rotate part">Rotate</button>
-        <button type="button" className={transformMode==="scale"?"active":""} onClick={()=>setTransformMode("scale")} title="Resize part">Scale</button>
+        <button type="button" className={transformMode==="translate"?"active":""} onClick={()=>setTransformMode("translate")} title="Переместить деталь">Переместить</button>
+        <button type="button" className={transformMode==="rotate"?"active":""} onClick={()=>setTransformMode("rotate")} title="Повернуть деталь">Повернуть</button>
+        <button type="button" className={transformMode==="scale"?"active":""} onClick={()=>setTransformMode("scale")} title="Изменить размер">Размер</button>
       </div>
-      <span className="part-edit-hint">Click a part, then drag the 3D handles</span>
+      <span className="part-edit-hint">Нажми на деталь и тяни за оси управления</span>
     </div>
   </div>;
 }
