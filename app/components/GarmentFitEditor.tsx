@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-type Props={body:Record<string,string>;garment:string;locale:"ru"|"en"};
+type Props={body:Record<string,string>;garment:string;locale:"ru"|"en";onDimensionsChange?:(dimensions:Record<string,number>)=>void};
 type Zone={key:string;labelRu:string;labelEn:string;bodyKey:string;ease:number;kind:"circ"|"length"|"width"};
 const definitions:Record<string,Zone[]>={
   Jacket:[{key:"chest",labelRu:"Грудь",labelEn:"Chest",bodyKey:"chest",ease:12,kind:"circ"},{key:"waist",labelRu:"Талия",labelEn:"Waist",bodyKey:"waist",ease:10,kind:"circ"},{key:"hips",labelRu:"Бёдра",labelEn:"Hips",bodyKey:"hips",ease:10,kind:"circ"},{key:"shoulder",labelRu:"Плечи",labelEn:"Shoulders",bodyKey:"shoulder",ease:2,kind:"width"},{key:"arm",labelRu:"Длина рукава",labelEn:"Sleeve length",bodyKey:"arm",ease:1,kind:"length"}],
@@ -11,7 +11,7 @@ const definitions:Record<string,Zone[]>={
   Skirt:[{key:"waist",labelRu:"Талия",labelEn:"Waist",bodyKey:"waist",ease:2,kind:"circ"},{key:"hips",labelRu:"Бёдра",labelEn:"Hips",bodyKey:"hips",ease:6,kind:"circ"}],
   Dress:[{key:"chest",labelRu:"Грудь",labelEn:"Chest",bodyKey:"chest",ease:8,kind:"circ"},{key:"waist",labelRu:"Талия",labelEn:"Waist",bodyKey:"waist",ease:6,kind:"circ"},{key:"hips",labelRu:"Бёдра",labelEn:"Hips",bodyKey:"hips",ease:8,kind:"circ"},{key:"shoulder",labelRu:"Плечи",labelEn:"Shoulders",bodyKey:"shoulder",ease:1,kind:"width"}]
 };
-export default function GarmentFitEditor({body,garment,locale}:Props){
+export default function GarmentFitEditor({body,garment,locale,onDimensionsChange}:Props){
  const ru=locale==="ru";
  const zones=definitions[garment]||definitions.Jacket;
  const storageKey="form-garment-ease-v1-"+garment;
@@ -23,6 +23,7 @@ export default function GarmentFitEditor({body,garment,locale}:Props){
  useEffect(()=>{if(loaded)try{localStorage.setItem(storageKey,JSON.stringify({ease,custom,mode}));}catch{}},[ease,custom,mode,loaded,storageKey]);
  const modeDelta=mode==="slim"?-3:mode==="relaxed"?5:0;
  const rows=useMemo(()=>zones.map(z=>{const b=Number(body[z.bodyKey])||0;const baseEase=Math.max(z.kind==="circ"?-8:z.kind==="width"?-3:0,z.ease+modeDelta);const e=Number(ease[z.key]??String(baseEase));const target=custom[z.key]!==undefined&&custom[z.key]!==""?Number(custom[z.key]):b+e;return {...z,bodyValue:b,easeValue:e,target};}),[zones,body,ease,custom,modeDelta]);
+ useEffect(()=>{if(!loaded||!onDimensionsChange)return;const dimensions:Record<string,number>={};rows.forEach(row=>{if(Number.isFinite(row.target)&&row.target>0)dimensions[row.key]=row.target;});onDimensionsChange(dimensions);},[rows,loaded,onDimensionsChange]);
  const unit="cm";
  const update=(setter:typeof setEase,key:string,val:string,allowNegative=false)=>{const pattern=allowNegative?/^-?\d{0,3}(\.\d{0,1})?$/:/^\d{0,3}(\.\d{0,1})?$/;if(val!==""&&!pattern.test(val))return;setter(old=>({...old,[key]:val}));};
  const reset=()=>{setEase({});setCustom({});setMode("regular");};
