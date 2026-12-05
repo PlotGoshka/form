@@ -69,3 +69,14 @@
 .garment-fit-row small{font-size:7px;color:#a19a8f}
 .ease-footnote{margin-top:8px;color:#a09a8f;font-size:7.5px;line-height:1.55}
 @media(max-width:420px){.garment-fit-table-head,.garment-fit-row{grid-template-columns:minmax(0,1.1fr) .48fr .64fr .7fr;gap:3px;padding-left:4px;padding-right:4px}.garment-fit-row>span{font-size:7.5px}.garment-fit-row input{font-size:8px}.ease-mode-row button{padding:6px 5px}}
+
+
+/* Direct garment geometry controls */
+.shape-controls{padding:12px 10px 10px;background:#f7f6f2;border:1px solid #e8e4dc;border-radius:8px}
+.shape-slider{display:block;margin:13px 0 15px}
+.shape-slider>span{display:flex;align-items:center;justify-content:space-between;color:#625e55;font-size:10px;font-weight:550}
+.shape-slider output{font-size:10px;color:#38362f;font-variant-numeric:tabular-nums}
+.shape-slider input{display:block;width:100%;margin:9px 0 5px;accent-color:#716b5f;cursor:ew-resize}
+.shape-slider small{display:block;color:#a09a8e;font-size:8px;line-height:1.4}
+.shape-reset{width:100%;border:1px solid #ded9cf;border-radius:6px;background:#eeece6;color:#625d52;padding:8px 10px;font:inherit;font-size:9px;cursor:pointer}
+.shape-reset:hover{background:#e7e4dc;border-color:#cfc8ba}
