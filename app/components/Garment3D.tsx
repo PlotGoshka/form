@@ -10,7 +10,7 @@ type Props = { garment:string; color:string; silhouette?:string; length?:string;
 
 function latheVolume(levels:[number,number,number][], material:THREE.Material, segments=48) {
   const vertices:number[]=[]; const indices:number[]=[];
-  levels.forEach(([y,rx,rz])=>{for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;const c=Math.cos(a),s=Math.sin(a); const exponent=2/3.2; vertices.push(Math.sign(c)*Math.pow(Math.abs(c),exponent)*rx,y,Math.sign(s)*Math.pow(Math.abs(s),exponent)*rz);}});
+  levels.forEach(([y,rx,rz])=>{for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;const c=Math.cos(a),s=Math.sin(a); const exponent=.78; vertices.push(Math.sign(c)*Math.pow(Math.abs(c),exponent)*rx,y,Math.sign(s)*Math.pow(Math.abs(s),exponent)*rz);}});
   for(let j=0;j<levels.length-1;j++)for(let i=0;i<segments;i++){const a=j*segments+i,b=j*segments+(i+1)%segments,c=(j+1)*segments+(i+1)%segments,d=(j+1)*segments+i;indices.push(a,b,d,b,c,d);}
   const bottomCenter=vertices.length/3;vertices.push(0,levels[levels.length-1][0],0);
   const topCenter=vertices.length/3;vertices.push(0,levels[0][0],0);
@@ -20,16 +20,41 @@ function latheVolume(levels:[number,number,number][], material:THREE.Material, s
 }
 
 function tailoredPanel(levels:[number,number,number][],material:THREE.Material) {
-  const shape=new THREE.Shape();
-  const bottom=levels[levels.length-1];
-  shape.moveTo(bottom[1],bottom[0]);
-  for(let i=levels.length-2;i>=0;i--)shape.lineTo(levels[i][1],levels[i][0]);
-  for(let i=0;i<levels.length;i++)shape.lineTo(-levels[i][1],levels[i][0]);
-  shape.closePath();
-  const depth=levels.reduce((sum,row)=>sum+row[2],0)/levels.length*2;
-  const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.018,bevelThickness:.018,curveSegments:8});
-  geometry.translate(0,0,-depth/2);
-  geometry.computeVertexNormals();
+  // A true 3D garment volume: rounded-rectangular cross sections with a changing
+  // width/depth profile, rather than a flat extruded silhouette.
+  const rings=8,segments=64,vertices:number[]=[],indices:number[]=[];
+  const smooth=(t:number)=>t*t*(3-2*t);
+  const samples:Array<[number,number,number]>=[];
+  for(let i=0;i<levels.length-1;i++){
+    const top=levels[i],bottom=levels[i+1];
+    for(let step=0;step<rings;step++){
+      const t=step/rings,e=smooth(t);
+      samples.push([THREE.MathUtils.lerp(top[0],bottom[0],t),THREE.MathUtils.lerp(top[1],bottom[1],e),THREE.MathUtils.lerp(top[2],bottom[2],e)]);
+    }
+  }
+  samples.push(levels[levels.length-1]);
+  const exponent=.78;
+  for(const [y,rx,rz] of samples){
+    for(let i=0;i<segments;i++){
+      const angle=i/segments*Math.PI*2,cos=Math.cos(angle),sin=Math.sin(angle);
+      const x=Math.sign(cos)*Math.pow(Math.abs(cos),exponent)*rx;
+      const z=Math.sign(sin)*Math.pow(Math.abs(sin),exponent)*rz;
+      vertices.push(x,y,z);
+    }
+  }
+  for(let j=0;j<samples.length-1;j++)for(let i=0;i<segments;i++){
+    const a=j*segments+i,b=j*segments+(i+1)%segments,d=(j+1)*segments+i,e=(j+1)*segments+(i+1)%segments;
+    indices.push(a,b,d,b,e,d);
+  }
+  const bottomCenter=vertices.length/3;vertices.push(0,samples[samples.length-1][0],0);
+  const topCenter=vertices.length/3;vertices.push(0,samples[0][0],0);
+  for(let i=0;i<segments;i++){
+    indices.push(bottomCenter,(samples.length-1)*segments+(i+1)%segments,(samples.length-1)*segments+i);
+    indices.push(topCenter,i,(i+1)%segments);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,material);mesh.name="garment-volume";mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
@@ -69,7 +94,7 @@ function applyFinishedDimensions(mesh:THREE.Mesh,kind:string,dimensions:Record<s
 }
 
 function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
-  const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),10,4,false),material);
+  const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),32,12,false),material);
   mesh.name="garment-sleeve";mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
@@ -153,22 +178,24 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
   const controlsRef=useRef<OrbitControls|null>(null);
   const transformRef=useRef<TransformControls|null>(null);
   const selectedRef=useRef<THREE.Mesh|null>(null);
+  const selectedInitial=useRef<{position:THREE.Vector3;rotation:THREE.Euler;scale:THREE.Vector3}|null>(null);
   const outlineRef=useRef<THREE.BoxHelper|null>(null);
   const [selectedPart,setSelectedPart]=useState("");
   const localeLabel=(key:string)=>({Sleeve:"Рукав", "Garment panel":"Полотно изделия",Collar:"Воротник",Cuff:"Манжета",Pocket:"Карман",Detail:"Деталь"}[key]||key);
   const [transformMode,setTransformMode]=useState<"translate"|"rotate"|"scale">("translate");
+  const resetSelected=()=>{const mesh=selectedRef.current,initial=selectedInitial.current;if(!mesh||!initial)return;mesh.position.copy(initial.position);mesh.rotation.copy(initial.rotation);mesh.scale.copy(initial.scale);mesh.updateMatrixWorld(true);outlineRef.current?.update();};
 
   useEffect(()=>{
     const node=host.current;if(!node)return;
     const scene=new THREE.Scene();scene.background=new THREE.Color("#efeee9");sceneRef.current=scene;
-    const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,.55,5.2);cameraRef.current=camera;
+    const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,.42,4.55);cameraRef.current=camera;
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setSize(node.clientWidth,node.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;node.appendChild(renderer.domElement);
     scene.add(new THREE.HemisphereLight(0xffffff,0xaaa49a,2.1));
     const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
     const fill=new THREE.DirectionalLight(0xe4e9ff,1.5);fill.position.set(-4,2,-3);scene.add(fill);
     const rim=new THREE.DirectionalLight(0xffffff,1.3);rim.position.set(0,3,-4);scene.add(rim);
     const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:"#d8d6d0",roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.38;floor.receiveShadow=true;scene.add(floor);
-    const controls=new OrbitControls(camera,renderer.domElement);controlsRef.current=controls;controls.enableDamping=true;controls.dampingFactor=.075;controls.target.set(0,.02,0);controls.minDistance=3.1;controls.maxDistance=8;controls.maxPolarAngle=Math.PI*.84;
+    const controls=new OrbitControls(camera,renderer.domElement);controlsRef.current=controls;controls.enableDamping=true;controls.dampingFactor=.075;controls.target.set(0,.02,0);controls.minDistance=2.6;controls.maxDistance=7.5;controls.maxPolarAngle=Math.PI*.84;
     const transform=new TransformControls(camera,renderer.domElement);transformRef.current=transform;scene.add(transform.getHelper());
     transform.addEventListener("dragging-changed",event=>{controls.enabled=!(event as {value:boolean}).value;});
     transform.addEventListener("objectChange",()=>{if(selectedRef.current&&outlineRef.current)outlineRef.current.update();});
@@ -179,8 +206,8 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
       raycaster.setFromCamera(pointer,camera);
       const meshes:THREE.Mesh[]=[];objectRef.current.traverse(part=>{if(part instanceof THREE.Mesh&&part.visible)meshes.push(part);});
       const hit=raycaster.intersectObjects(meshes,false)[0];
-      if(!hit){transform.detach();selectedRef.current=null;if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();outlineRef.current=null;}setSelectedPart("");return;}
-      const mesh=hit.object as THREE.Mesh;selectedRef.current=mesh;transform.attach(mesh);
+      if(!hit){transform.detach();selectedRef.current=null;selectedInitial.current=null;if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();outlineRef.current=null;}setSelectedPart("");return;}
+      const mesh=hit.object as THREE.Mesh;selectedRef.current=mesh;selectedInitial.current={position:mesh.position.clone(),rotation:mesh.rotation.clone(),scale:mesh.scale.clone()};transform.attach(mesh);
       if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();}
       outlineRef.current=new THREE.BoxHelper(mesh,0x9a7954);scene.add(outlineRef.current);
       const key=mesh.name==="garment-sleeve"?"Sleeve":mesh.name==="garment-volume"?"Garment panel":mesh.name==="garment-collar"?"Collar":mesh.name==="garment-cuff"?"Cuff":mesh.name==="garment-pocket"?"Pocket":"Detail";
@@ -193,10 +220,10 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
   },[]);
 
   useEffect(()=>{const transform=transformRef.current;if(transform)transform.setMode(transformMode);},[transformMode]);
-  useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.45,5.2]:view==="back"?[0,.45,-5.2]:view==="side"?[5.2,.45,0]:[0,.55,5.2];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
+  useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.35,4.55]:view==="back"?[0,.35,-4.55]:view==="side"?[4.55,.35,0]:[0,.42,4.55];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
   useEffect(()=>{
     const scene=sceneRef.current;if(!scene)return;
-    if(objectRef.current){if(selectedRef.current){transformRef.current?.detach();selectedRef.current=null;setSelectedPart("");}if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();outlineRef.current=null;}scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}
+    if(objectRef.current){if(selectedRef.current){transformRef.current?.detach();selectedRef.current=null;selectedInitial.current=null;setSelectedPart("");}if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();outlineRef.current=null;}scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}
     const model=makeGarment(garment,color,silhouette,length,details,fabric,fitEnabled?measurements:{},fitEnabled?garmentDimensions:{},shapeControls);
     model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);
   },[garment,color,silhouette,length,details,fabric,rotation,measurements,fitEnabled,garmentDimensions,shapeControls]);
@@ -210,7 +237,7 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
         <button type="button" className={transformMode==="rotate"?"active":""} onClick={()=>setTransformMode("rotate")} title="Повернуть деталь">Повернуть</button>
         <button type="button" className={transformMode==="scale"?"active":""} onClick={()=>setTransformMode("scale")} title="Изменить размер">Размер</button>
       </div>
-      <span className="part-edit-hint">Нажми на деталь и тяни за оси управления</span>
+      <button type="button" className="part-edit-reset" onClick={resetSelected} disabled={!selectedPart}>Сбросить</button><span className="part-edit-hint">Нажми на деталь и тяни за оси управления</span>
     </div>
   </div>;
 }
