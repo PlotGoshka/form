@@ -4,11 +4,12 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string>; fitEnabled?:boolean; garmentDimensions?:Record<string,number> };
+type ShapeControls = {width:number; bodyLength:number; sleeveLength:number; sleeveWidth:number; hemWidth:number};
+type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string>; fitEnabled?:boolean; garmentDimensions?:Record<string,number>; shapeControls?:ShapeControls };
 
 function latheVolume(levels:[number,number,number][], material:THREE.Material, segments=48) {
   const vertices:number[]=[]; const indices:number[]=[];
-  levels.forEach(([y,rx,rz])=>{for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;vertices.push(Math.cos(a)*rx,y,Math.sin(a)*rz);}});
+  levels.forEach(([y,rx,rz])=>{for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;const c=Math.cos(a),s=Math.sin(a); const exponent=2/3.2; vertices.push(Math.sign(c)*Math.pow(Math.abs(c),exponent)*rx,y,Math.sign(s)*Math.pow(Math.abs(s),exponent)*rz);}});
   for(let j=0;j<levels.length-1;j++)for(let i=0;i<segments;i++){const a=j*segments+i,b=j*segments+(i+1)%segments,c=(j+1)*segments+(i+1)%segments,d=(j+1)*segments+i;indices.push(a,b,d,b,c,d);}
   const bottomCenter=vertices.length/3;vertices.push(0,levels[levels.length-1][0],0);
   const topCenter=vertices.length/3;vertices.push(0,levels[0][0],0);
@@ -53,18 +54,18 @@ function applyFinishedDimensions(mesh:THREE.Mesh,kind:string,dimensions:Record<s
 }
 
 function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
-  const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),32,8,false),material);
-  mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+  const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),10,4,false),material);
+  mesh.name="garment-sleeve";mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
-function makeGarment(kind:string,color:string,fit:string,length:string,details:string[],fabric:string,measurements:Record<string,string>,garmentDimensions:Record<string,number>) {
+function makeGarment(kind:string,color:string,fit:string,length:string,details:string[],fabric:string,measurements:Record<string,string>,garmentDimensions:Record<string,number>,shape:ShapeControls) {
   const root=new THREE.Group();
   const cloth=new THREE.MeshStandardMaterial({color,roughness:fabric.toLowerCase().includes("silk")?.42:fabric.toLowerCase().includes("leather")?.3:.9,metalness:fabric.toLowerCase().includes("leather")?.08:0,side:THREE.DoubleSide});
   const trim=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.72),roughness:.88,side:THREE.DoubleSide});
   const stitch=new THREE.MeshStandardMaterial({color:"#eee8dc",roughness:1});
   const metal=new THREE.MeshStandardMaterial({color:"#b5aa91",metalness:.78,roughness:.28});
-  const fitScale=fit==="Slim"?.88:fit==="Oversized"?1.13:1;
-  const longScale=length==="Short"?.82:length==="Long"?1.18:1;
+  const fitScale=fit==="Slim"?.88:fit==="Oversized"?1.13:fit==="Relaxed"?1.06:1;
+  const longScale=length==="Short"||length==="Cropped"?.82:length==="Long"?1.18:1;
   const add=(m:THREE.Object3D)=>root.add(m);
   const seam=(x:number,y:number,z:number,h:number)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.008,h,.008),stitch);m.position.set(x,y,z);add(m);};
   if(kind==="Pants"){
@@ -122,12 +123,14 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   const inseamRatio=ratio("inseam",79,.82,1.2);
   const widthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:kind==="Jacket"||kind==="Hoodie"||kind==="T-shirt"?Math.max(chestRatio,shoulderRatio):Math.max(chestRatio,hipRatio);
   const depthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:Math.max(chestRatio,waistRatio);
-  root.scale.set(fitScale*(Object.keys(garmentDimensions).length?1:widthRatio),longScale*(kind==="Pants"?inseamRatio:heightRatio),fitScale*(Object.keys(garmentDimensions).length?1:depthRatio));
+  root.scale.set(fitScale*(Object.keys(garmentDimensions).length?1:widthRatio)*(shape.width/100),longScale*(kind==="Pants"?inseamRatio:heightRatio)*(shape.bodyLength/100),fitScale*(Object.keys(garmentDimensions).length?1:depthRatio)*(shape.width/100));
+  root.traverse((part)=>{if(part instanceof THREE.Mesh&&part.name==="garment-sleeve"){part.scale.y=shape.sleeveLength/100;part.scale.x=shape.sleeveWidth/100;part.scale.z=shape.sleeveWidth/100;}});
+  if(shape.hemWidth!==100){root.traverse((part)=>{if(!(part instanceof THREE.Mesh)||part.name==="garment-sleeve")return;const attr=part.geometry.getAttribute("position") as THREE.BufferAttribute;let minY=Infinity,maxY=-Infinity;for(let i=0;i<attr.count;i++){minY=Math.min(minY,attr.getY(i));maxY=Math.max(maxY,attr.getY(i));}for(let i=0;i<attr.count;i++){const y=attr.getY(i);if(y<minY+(maxY-minY)*.24){attr.setX(i,attr.getX(i)*(shape.hemWidth/100));attr.setZ(i,attr.getZ(i)*(shape.hemWidth/100));}}attr.needsUpdate=true;part.geometry.computeVertexNormals();}});}
   root.userData.bodyRatios={chestRatio,waistRatio,hipRatio,shoulderRatio,armRatio};
   return root;
 }
 
-export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={},fitEnabled=false,garmentDimensions={}}:Props){
+export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={},fitEnabled=false,garmentDimensions={},shapeControls={width:100,bodyLength:100,sleeveLength:100,sleeveWidth:100,hemWidth:100}}:Props){
   const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
   useEffect(()=>{
     const node=host.current;if(!node)return;
@@ -145,6 +148,6 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
     return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
   },[]);
   useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.45,5.2]:view==="back"?[0,.45,-5.2]:view==="side"?[5.2,.45,0]:[0,.55,5.2];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
-  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current){scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}const model=makeGarment(garment,color,silhouette,length,details,fabric,fitEnabled?measurements:{},fitEnabled?garmentDimensions:{});model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements,fitEnabled,garmentDimensions]);
+  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current){scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}const model=makeGarment(garment,color,silhouette,length,details,fabric,fitEnabled?measurements:{},fitEnabled?garmentDimensions:{},shapeControls);model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements,fitEnabled,garmentDimensions,shapeControls]);
   return <div ref={host} className="garment3d-host" aria-label="Interactive 3D garment viewer" style={{width:"100%",height:"100%",minHeight:360}}/>;
 }
