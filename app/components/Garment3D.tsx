@@ -74,7 +74,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
       const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.108,.108,.075,32),trim);cuff.position.set(side*.205,-1.25,0);add(cuff);
       seam(side*.205,.1,.151,1.9);
     }
-    const waist=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,48),cloth);waist.position.y=1.12;if(garmentDimensions.waist)waist.scale.setScalar(Math.min(1.45,Math.max(.65,garmentDimensions.waist/79)));add(waist);
+    const waist=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,48),cloth);waist.position.y=1.12;if(garmentDimensions.waist)waist.scale.set(Math.min(1.45,Math.max(.65,garmentDimensions.waist/79)),1,Math.min(1.45,Math.max(.65,garmentDimensions.waist/79)));add(waist);
     const fly=new THREE.Mesh(new THREE.BoxGeometry(.012,.35,.012),stitch);fly.position.set(0,.82,.345);add(fly);
     if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.17,.19,.025),trim);pocket.position.set(s*.23,.87,.16);pocket.rotation.z=s*.18;add(pocket);}
   } else if(kind==="Skirt"){
@@ -82,7 +82,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     const band=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.16,64),trim);band.position.y=.82;add(band);
     for(let i=-2;i<=2;i++){const x=i*.19;const seamLine=new THREE.Mesh(new THREE.BoxGeometry(.008,1.28,.008),stitch);seamLine.position.set(x,-.02,.34-Math.abs(x)*.12);add(seamLine);}
   } else if(kind==="Dress"){
-    add(latheVolume([[1.16,.27,.19],[.94,.34,.22],[.55,.31,.2],[.25,.36,.24],[-.1,.48,.3],[-.65,.68,.42],[-.82,.7,.43]],cloth,64));
+    const dress=latheVolume([[1.16,.27,.19],[.94,.34,.22],[.55,.31,.2],[.25,.36,.24],[-.1,.48,.3],[-.65,.68,.42],[-.82,.7,.43]],cloth,64);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(dress,kind,garmentDimensions);add(dress);
     const neckline=new THREE.Mesh(new THREE.TorusGeometry(.205,.028,10,48),trim);neckline.position.y=1.12;neckline.rotation.x=Math.PI/2;add(neckline);
     for(const s of [-1,1]){add(sleeve(new THREE.Vector3(s*.28,.91,0),new THREE.Vector3(s*.57,.28,0),.145,.105,cloth));}
     if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.025),trim);pocket.position.set(s*.31,-.18,.27);add(pocket);}
