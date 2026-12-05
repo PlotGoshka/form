@@ -159,7 +159,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.025),trim);pocket.position.set(s*.31,-.18,.27);add(pocket);}
   } else {
     const bottom=kind==="Hoodie"?-.92:-1.02;
-    const torso=tailoredPanel([[1.17,.19,.15],[1.10,.29,.19],[.99,.40,.23],[.84,.455,.25],[.58,.445,.245],[.22,.425,.235],[-.28,.415,.23],[bottom,.435,.24]],cloth);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(torso,kind,garmentDimensions);else applyBodyProfile(torso,measurements,kind);add(torso);
+    const torso=tailoredPanel([[1.18,.16,.135],[1.12,.25,.17],[1.02,.36,.205],[.88,.425,.235],[.64,.455,.25],[.34,.405,.225],[.02,.355,.205],[-.30,.385,.22],[bottom,.425,.235]],cloth);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(torso,kind,garmentDimensions);else applyBodyProfile(torso,measurements,kind);add(torso);
     const sleeveEnd=(kind==="T-shirt"?.42:.12)*Math.min(1.2,Math.max(.82,(Number(measurements.arm)||61)/61));
     for(const s of [-1,1]){
       add(sleeve(new THREE.Vector3(s*.36,.91,0),new THREE.Vector3(s*.83,sleeveEnd,.015),.19,kind==="T-shirt"?.145:.115,cloth));
@@ -184,7 +184,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     if(details.includes("Contrast seams")){seam(-.31,.02,.235,1.8);seam(.31,.02,.235,1.8);}
     if(details.includes("Embroidery")){const badge=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,6,28),stitch);badge.position.set(.19,.55,.245);add(badge);const mark=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.012),stitch);mark.position.set(.19,.55,.25);mark.rotation.z=.55;add(mark);}
     if(details.includes("Print")){const print=new THREE.Mesh(new THREE.CircleGeometry(.105,32),trim);print.position.set(-.19,.55,.245);add(print);}
-    const hem=new THREE.Mesh(new THREE.CylinderGeometry(.425,.425,.065,48),trim);hem.position.y=bottom;add(hem);
+    const hem=new THREE.Mesh(new THREE.TorusGeometry(.415,.018,8,64),trim);hem.position.y=bottom;hem.rotation.x=Math.PI/2;add(hem);
   }
   const ratio=(key:string,base:number,min=.82,max=1.2)=>Math.min(max,Math.max(min,(Number(measurements[key])||base)/base));
   const chestRatio=ratio("chest",94,.82,1.22);
