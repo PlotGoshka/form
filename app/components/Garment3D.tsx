@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 
 type ShapeControls = {width:number; bodyLength:number; sleeveLength:number; sleeveWidth:number; hemWidth:number};
-type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string>; fitEnabled?:boolean; garmentDimensions?:Record<string,number>; shapeControls?:ShapeControls };
+type Props = { locale?:"ru"|"en"; garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string>; fitEnabled?:boolean; garmentDimensions?:Record<string,number>; shapeControls?:ShapeControls };
 
 function latheVolume(levels:[number,number,number][], material:THREE.Material, segments=48) {
   const vertices:number[]=[]; const indices:number[]=[];
@@ -170,7 +170,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   return root;
 }
 
-export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={},fitEnabled=false,garmentDimensions={},shapeControls={width:100,bodyLength:100,sleeveLength:100,sleeveWidth:100,hemWidth:100}}:Props){
+export default function Garment3D({locale="ru",garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={},fitEnabled=false,garmentDimensions={},shapeControls={width:100,bodyLength:100,sleeveLength:100,sleeveWidth:100,hemWidth:100}}:Props){
   const host=useRef<HTMLDivElement>(null);
   const objectRef=useRef<THREE.Group|null>(null);
   const sceneRef=useRef<THREE.Scene|null>(null);
@@ -181,7 +181,7 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
   const selectedInitial=useRef<{position:THREE.Vector3;rotation:THREE.Euler;scale:THREE.Vector3}|null>(null);
   const outlineRef=useRef<THREE.BoxHelper|null>(null);
   const [selectedPart,setSelectedPart]=useState("");
-  const localeLabel=(key:string)=>({Sleeve:"Рукав", "Garment panel":"Полотно изделия",Collar:"Воротник",Cuff:"Манжета",Pocket:"Карман",Detail:"Деталь"}[key]||key);
+  const localeLabel=(key:string)=>locale==="ru"?({Sleeve:"Рукав", "Garment panel":"Полотно изделия",Collar:"Воротник",Cuff:"Манжета",Pocket:"Карман",Detail:"Деталь"}[key]||key):({Sleeve:"Sleeve","Garment panel":"Garment panel",Collar:"Collar",Cuff:"Cuff",Pocket:"Pocket",Detail:"Detail"}[key]||key);
   const [transformMode,setTransformMode]=useState<"translate"|"rotate"|"scale">("translate");
   const resetSelected=()=>{const mesh=selectedRef.current,initial=selectedInitial.current;if(!mesh||!initial)return;mesh.position.copy(initial.position);mesh.rotation.copy(initial.rotation);mesh.scale.copy(initial.scale);mesh.updateMatrixWorld(true);outlineRef.current?.update();};
 
@@ -231,13 +231,13 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
   return <div className="garment-editor-viewport">
     <div ref={host} className="garment3d-host" aria-label="Select and transform garment parts in 3D" style={{width:"100%",height:"100%",minHeight:360}}/>
     <div className="part-edit-toolbar">
-      <span className="part-edit-selection">{selectedPart?localeLabel(selectedPart):"Выбери деталь на модели"}</span>
+      <span className="part-edit-selection">{selectedPart?localeLabel(selectedPart):(locale==="ru"?"Выбери деталь на модели":"Select a part on the model")}</span>
       <div className="part-edit-modes">
-        <button type="button" className={transformMode==="translate"?"active":""} onClick={()=>setTransformMode("translate")} title="Переместить деталь">Переместить</button>
-        <button type="button" className={transformMode==="rotate"?"active":""} onClick={()=>setTransformMode("rotate")} title="Повернуть деталь">Повернуть</button>
-        <button type="button" className={transformMode==="scale"?"active":""} onClick={()=>setTransformMode("scale")} title="Изменить размер">Размер</button>
+        <button type="button" className={transformMode==="translate"?"active":""} onClick={()=>setTransformMode("translate")} title={locale==="ru"?"Переместить деталь":"Move part"}>{locale==="ru"?"Переместить":"Move"}</button>
+        <button type="button" className={transformMode==="rotate"?"active":""} onClick={()=>setTransformMode("rotate")} title={locale==="ru"?"Повернуть деталь":"Rotate part"}>{locale==="ru"?"Повернуть":"Rotate"}</button>
+        <button type="button" className={transformMode==="scale"?"active":""} onClick={()=>setTransformMode("scale")} title={locale==="ru"?"Изменить размер":"Resize part"}>{locale==="ru"?"Размер":"Scale"}</button>
       </div>
-      <button type="button" className="part-edit-reset" onClick={resetSelected} disabled={!selectedPart}>Сбросить</button><span className="part-edit-hint">Нажми на деталь и тяни за оси управления</span>
+      <button type="button" className="part-edit-reset" onClick={resetSelected} disabled={!selectedPart}>{locale==="ru"?"Сбросить":"Reset"}</button><span className="part-edit-hint">{locale==="ru"?"Нажми на деталь и тяни за оси управления":"Select a part and drag the handles"}</span>
     </div>
   </div>;
 }
