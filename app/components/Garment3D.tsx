@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 
 type ShapeControls = {width:number; bodyLength:number; sleeveLength:number; sleeveWidth:number; hemWidth:number};
 type Props = { garment:string; color:string; silhouette?:string; length?:string; fabric?:string; details?:string[]; rotation?:number; view?:"front"|"back"|"side"|"orbit"; measurements?:Record<string,string>; fitEnabled?:boolean; garmentDimensions?:Record<string,number>; shapeControls?:ShapeControls };
@@ -131,7 +132,17 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
 }
 
 export default function Garment3D({garment,color,silhouette="Relaxed",length="Regular",fabric="Wool blend",details=[],rotation=0,view="orbit",measurements={},fitEnabled=false,garmentDimensions={},shapeControls={width:100,bodyLength:100,sleeveLength:100,sleeveWidth:100,hemWidth:100}}:Props){
-  const host=useRef<HTMLDivElement>(null);const objectRef=useRef<THREE.Group|null>(null);const sceneRef=useRef<THREE.Scene|null>(null);const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);const controlsRef=useRef<OrbitControls|null>(null);
+  const host=useRef<HTMLDivElement>(null);
+  const objectRef=useRef<THREE.Group|null>(null);
+  const sceneRef=useRef<THREE.Scene|null>(null);
+  const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);
+  const controlsRef=useRef<OrbitControls|null>(null);
+  const transformRef=useRef<TransformControls|null>(null);
+  const selectedRef=useRef<THREE.Mesh|null>(null);
+  const outlineRef=useRef<THREE.BoxHelper|null>(null);
+  const [selectedPart,setSelectedPart]=useState("");
+  const [transformMode,setTransformMode]=useState<"translate"|"rotate"|"scale">("translate");
+
   useEffect(()=>{
     const node=host.current;if(!node)return;
     const scene=new THREE.Scene();scene.background=new THREE.Color("#efeee9");sceneRef.current=scene;
@@ -143,11 +154,48 @@ export default function Garment3D({garment,color,silhouette="Relaxed",length="Re
     const rim=new THREE.DirectionalLight(0xffffff,1.3);rim.position.set(0,3,-4);scene.add(rim);
     const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:"#d8d6d0",roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.38;floor.receiveShadow=true;scene.add(floor);
     const controls=new OrbitControls(camera,renderer.domElement);controlsRef.current=controls;controls.enableDamping=true;controls.dampingFactor=.075;controls.target.set(0,.02,0);controls.minDistance=3.1;controls.maxDistance=8;controls.maxPolarAngle=Math.PI*.84;
+    const transform=new TransformControls(camera,renderer.domElement);transformRef.current=transform;scene.add(transform.getHelper());
+    transform.addEventListener("dragging-changed",event=>{controls.enabled=!(event as {value:boolean}).value;});
+    transform.addEventListener("objectChange",()=>{if(selectedRef.current&&outlineRef.current)outlineRef.current.update();});
+    const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
+    const pick=(event:PointerEvent)=>{
+      if(!objectRef.current||transform.axis!==null)return;
+      const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+      raycaster.setFromCamera(pointer,camera);
+      const meshes:THREE.Mesh[]=[];objectRef.current.traverse(part=>{if(part instanceof THREE.Mesh&&part.visible)meshes.push(part);});
+      const hit=raycaster.intersectObjects(meshes,false)[0];
+      if(!hit){transform.detach();selectedRef.current=null;if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();outlineRef.current=null;}setSelectedPart("");return;}
+      const mesh=hit.object as THREE.Mesh;selectedRef.current=mesh;transform.attach(mesh);
+      if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();}
+      outlineRef.current=new THREE.BoxHelper(mesh,0x9a7954);scene.add(outlineRef.current);
+      const key=mesh.name==="garment-sleeve"?"Sleeve":mesh.name==="garment-volume"?"Garment panel":mesh.name==="garment-collar"?"Collar":mesh.name==="garment-cuff"?"Cuff":mesh.name==="garment-pocket"?"Pocket":"Detail";
+      setSelectedPart(key);
+    };
+    renderer.domElement.addEventListener("pointerdown",pick);
     const resize=()=>{const w=node.clientWidth,h=node.clientHeight;if(w&&h){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}};const observer=new ResizeObserver(resize);observer.observe(node);resize();
-    let raf=0;const loop=()=>{raf=requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);};loop();
-    return()=>{cancelAnimationFrame(raf);observer.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
+    let raf=0;const loop=()=>{raf=requestAnimationFrame(loop);controls.update();if(outlineRef.current)outlineRef.current.update();renderer.render(scene,camera);};loop();
+    return()=>{cancelAnimationFrame(raf);observer.disconnect();renderer.domElement.removeEventListener("pointerdown",pick);transform.detach();transform.dispose();controls.dispose();renderer.dispose();if(outlineRef.current)outlineRef.current.dispose();if(renderer.domElement.parentNode===node)node.removeChild(renderer.domElement);scene.clear();};
   },[]);
+
+  useEffect(()=>{const transform=transformRef.current;if(transform)transform.setMode(transformMode);},[transformMode]);
   useEffect(()=>{const camera=cameraRef.current,controls=controlsRef.current;if(!camera||!controls)return;const p=view==="front"?[0,.45,5.2]:view==="back"?[0,.45,-5.2]:view==="side"?[5.2,.45,0]:[0,.55,5.2];camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.02,0);controls.update();},[view]);
-  useEffect(()=>{const scene=sceneRef.current;if(!scene)return;if(objectRef.current){scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}const model=makeGarment(garment,color,silhouette,length,details,fabric,fitEnabled?measurements:{},fitEnabled?garmentDimensions:{},shapeControls);model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);},[garment,color,silhouette,length,details,fabric,rotation,measurements,fitEnabled,garmentDimensions,shapeControls]);
-  return <div ref={host} className="garment3d-host" aria-label="Interactive 3D garment viewer" style={{width:"100%",height:"100%",minHeight:360}}/>;
+  useEffect(()=>{
+    const scene=sceneRef.current;if(!scene)return;
+    if(objectRef.current){if(selectedRef.current){transformRef.current?.detach();selectedRef.current=null;setSelectedPart("");}if(outlineRef.current){scene.remove(outlineRef.current);outlineRef.current.dispose();outlineRef.current=null;}scene.remove(objectRef.current);objectRef.current.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material.dispose());}});}
+    const model=makeGarment(garment,color,silhouette,length,details,fabric,fitEnabled?measurements:{},fitEnabled?garmentDimensions:{},shapeControls);
+    model.position.y=.05;model.rotation.y=rotation*Math.PI/180;objectRef.current=model;scene.add(model);
+  },[garment,color,silhouette,length,details,fabric,rotation,measurements,fitEnabled,garmentDimensions,shapeControls]);
+
+  return <div className="garment-editor-viewport">
+    <div ref={host} className="garment3d-host" aria-label="Select and transform garment parts in 3D" style={{width:"100%",height:"100%",minHeight:360}}/>
+    <div className="part-edit-toolbar">
+      <span className="part-edit-selection">{selectedPart?selectedPart:"Select a garment part"}</span>
+      <div className="part-edit-modes">
+        <button type="button" className={transformMode==="translate"?"active":""} onClick={()=>setTransformMode("translate")} title="Move part">Move</button>
+        <button type="button" className={transformMode==="rotate"?"active":""} onClick={()=>setTransformMode("rotate")} title="Rotate part">Rotate</button>
+        <button type="button" className={transformMode==="scale"?"active":""} onClick={()=>setTransformMode("scale")} title="Resize part">Scale</button>
+      </div>
+      <span className="part-edit-hint">Click a part, then drag the 3D handles</span>
+    </div>
+  </div>;
 }
