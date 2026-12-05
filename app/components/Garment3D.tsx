@@ -15,7 +15,7 @@ function latheVolume(levels:[number,number,number][], material:THREE.Material, s
   const topCenter=vertices.length/3;vertices.push(0,levels[0][0],0);
   for(let i=0;i<segments;i++){indices.push(bottomCenter,(i+1)%segments,i);indices.push(topCenter,(levels.length-1)*segments+i,(levels.length-1)*segments+(i+1)%segments);}
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+  const mesh=new THREE.Mesh(geo,material);mesh.name="garment-volume";mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
 function applyBodyProfile(mesh:THREE.Mesh, measurements:Record<string,string>, kind:string) {
@@ -125,7 +125,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
   const depthRatio=kind==="Pants"||kind==="Skirt"?hipRatio:Math.max(chestRatio,waistRatio);
   root.scale.set(fitScale*(Object.keys(garmentDimensions).length?1:widthRatio)*(shape.width/100),longScale*(kind==="Pants"?inseamRatio:heightRatio)*(shape.bodyLength/100),fitScale*(Object.keys(garmentDimensions).length?1:depthRatio)*(shape.width/100));
   root.traverse((part)=>{if(part instanceof THREE.Mesh&&part.name==="garment-sleeve"){part.scale.y=shape.sleeveLength/100;part.scale.x=shape.sleeveWidth/100;part.scale.z=shape.sleeveWidth/100;}});
-  if(shape.hemWidth!==100){root.traverse((part)=>{if(!(part instanceof THREE.Mesh)||part.name==="garment-sleeve")return;const attr=part.geometry.getAttribute("position") as THREE.BufferAttribute;let minY=Infinity,maxY=-Infinity;for(let i=0;i<attr.count;i++){minY=Math.min(minY,attr.getY(i));maxY=Math.max(maxY,attr.getY(i));}for(let i=0;i<attr.count;i++){const y=attr.getY(i);if(y<minY+(maxY-minY)*.24){attr.setX(i,attr.getX(i)*(shape.hemWidth/100));attr.setZ(i,attr.getZ(i)*(shape.hemWidth/100));}}attr.needsUpdate=true;part.geometry.computeVertexNormals();}});}
+  if(shape.hemWidth!==100){root.traverse((part)=>{if(!(part instanceof THREE.Mesh)||part.name!=="garment-volume")return;const attr=part.geometry.getAttribute("position") as THREE.BufferAttribute;let minY=Infinity,maxY=-Infinity;for(let i=0;i<attr.count;i++){minY=Math.min(minY,attr.getY(i));maxY=Math.max(maxY,attr.getY(i));}for(let i=0;i<attr.count;i++){const y=attr.getY(i);if(y<minY+(maxY-minY)*.24){attr.setX(i,attr.getX(i)*(shape.hemWidth/100));attr.setZ(i,attr.getZ(i)*(shape.hemWidth/100));}}attr.needsUpdate=true;part.geometry.computeVertexNormals();}});}
   root.userData.bodyRatios={chestRatio,waistRatio,hipRatio,shoulderRatio,armRatio};
   return root;
 }
