@@ -94,8 +94,38 @@ function applyFinishedDimensions(mesh:THREE.Mesh,kind:string,dimensions:Record<s
 }
 
 function sleeve(start:THREE.Vector3,end:THREE.Vector3,r1:number,r2:number,material:THREE.Material) {
-  const direction=new THREE.Vector3().subVectors(end,start);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,direction.length(),32,12,false),material);
-  mesh.name="garment-sleeve";mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+  // A shaped sleeve shell: curved centre line, tapered upper arm and a softly
+  // narrowed wrist. This avoids the rigid straight-cylinder appearance.
+  const middle=start.clone().lerp(end,.52);
+  middle.y-=.075;
+  middle.z+=.025;
+  const curve=new THREE.CatmullRomCurve3([start,middle,end]);
+  const rings=24,segments=40,vertices:number[]=[],indices:number[]=[];
+  for(let j=0;j<=rings;j++){
+    const t=j/rings,point=curve.getPoint(t),tangent=curve.getTangent(t).normalize();
+    const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(0,0,1)).normalize();
+    if(side.lengthSq()<.001)side.set(1,0,0);
+    const depth=new THREE.Vector3().crossVectors(side,tangent).normalize();
+    const taper=THREE.MathUtils.lerp(r1,r2,t);
+    const fullness=1+.10*Math.sin(Math.PI*t);
+    const radius=taper*fullness;
+    for(let i=0;i<segments;i++){
+      const a=i/segments*Math.PI*2;
+      const v=point.clone()
+        .addScaledVector(side,Math.cos(a)*radius)
+        .addScaledVector(depth,Math.sin(a)*radius*.82);
+      vertices.push(v.x,v.y,v.z);
+    }
+  }
+  for(let j=0;j<rings;j++)for(let i=0;i<segments;i++){
+    const a=j*segments+i,b=j*segments+(i+1)%segments,d=(j+1)*segments+i,e=(j+1)*segments+(i+1)%segments;
+    indices.push(a,d,b,b,d,e);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);
+  mesh.name="garment-sleeve";mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
 function makeGarment(kind:string,color:string,fit:string,length:string,details:string[],fabric:string,measurements:Record<string,string>,garmentDimensions:Record<string,number>,shape:ShapeControls) {
@@ -129,7 +159,7 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
     if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.025),trim);pocket.position.set(s*.31,-.18,.27);add(pocket);}
   } else {
     const bottom=kind==="Hoodie"?-.92:-1.02;
-    const torso=tailoredPanel([[1.12,.34,.2],[.98,.43,.235],[.65,.46,.25],[.2,.43,.24],[bottom,.42,.23]],cloth);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(torso,kind,garmentDimensions);else applyBodyProfile(torso,measurements,kind);add(torso);
+    const torso=tailoredPanel([[1.17,.19,.15],[1.10,.29,.19],[.99,.40,.23],[.84,.455,.25],[.58,.445,.245],[.22,.425,.235],[-.28,.415,.23],[bottom,.435,.24]],cloth);if(Object.keys(garmentDimensions).length)applyFinishedDimensions(torso,kind,garmentDimensions);else applyBodyProfile(torso,measurements,kind);add(torso);
     const sleeveEnd=(kind==="T-shirt"?.42:.12)*Math.min(1.2,Math.max(.82,(Number(measurements.arm)||61)/61));
     for(const s of [-1,1]){
       add(sleeve(new THREE.Vector3(s*.36,.91,0),new THREE.Vector3(s*.83,sleeveEnd,.015),.19,kind==="T-shirt"?.145:.115,cloth));
@@ -145,8 +175,11 @@ function makeGarment(kind:string,color:string,fit:string,length:string,details:s
       if(details.includes("Zip closure")){const opening=new THREE.Mesh(new THREE.BoxGeometry(.018,2.04,.018),metal);opening.position.set(0,.04,.247);add(opening);}
       if(details.includes("Button set"))for(let y=.78;y>-.7;y-=.28){const button=new THREE.Mesh(new THREE.SphereGeometry(.027,12,10),metal);button.position.set(.075,y,.25);add(button);}
       if(details.includes("Pockets"))for(const s of [-1,1]){const pocket=new THREE.Mesh(new THREE.BoxGeometry(.23,.25,.025),trim);pocket.position.set(s*.24,-.35,.235);add(pocket);}
-      const collarL=new THREE.Mesh(new THREE.BoxGeometry(.22,.32,.07),trim);collarL.position.set(-.13,1.03,.22);collarL.rotation.z=-.42;add(collarL);
-      const collarR=collarL.clone();collarR.position.x=.13;collarR.rotation.z=.42;add(collarR);
+      const lapelShape=new THREE.Shape();
+      lapelShape.moveTo(0,0);lapelShape.lineTo(-.235,.28);lapelShape.lineTo(-.17,.49);lapelShape.lineTo(.035,.29);lapelShape.closePath();
+      const lapelGeometry=new THREE.ExtrudeGeometry(lapelShape,{depth:.018,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.008,bevelThickness:.006});
+      const collarL=new THREE.Mesh(lapelGeometry,trim);collarL.name="garment-collar";collarL.position.set(0,.57,.245);add(collarL);
+      const collarR=collarL.clone();collarR.scale.x=-1;collarR.name="garment-collar";add(collarR);
     }
     if(details.includes("Contrast seams")){seam(-.31,.02,.235,1.8);seam(.31,.02,.235,1.8);}
     if(details.includes("Embroidery")){const badge=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,6,28),stitch);badge.position.set(.19,.55,.245);add(badge);const mark=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.012),stitch);mark.position.set(.19,.55,.25);mark.rotation.z=.55;add(mark);}
